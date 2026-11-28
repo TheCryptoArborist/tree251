@@ -1,0 +1,75 @@
+name: Verify Task 2.6 live accessibility
+on:
+  push:
+    branches: [verify/task-2-6-production]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/tree251-live" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/tree251-live/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Read-only production keyboard, landmarks, FAQ, responsive and contact checks
+        run: |
+          PW="$RUNNER_TEMP/tree251-live/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const base='https://www.tree251.xyz';
+          const jotform='https://form.jotform.com/221198646412861';
+          const calendly='https://calendly.com/petertoler/tree-care-phone-consultation';
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [320,390,768,1365]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+              const page=await context.newPage();
+              const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200,'homepage');
+              assert.equal(await page.locator('main').count(),1,'one main landmark');
+              assert.equal(await page.locator('#main-content').count(),1);
+              await page.keyboard.press('Tab');
+              assert(await page.locator('.skip-to-content').evaluate(el=>el===document.activeElement),'skip link must be first Tab stop');
+              assert(await page.locator('.skip-to-content').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom>0}),'visible focused skip link');
+              await page.keyboard.press('Enter');
+              await page.waitForFunction(()=>location.hash==='#main-content');
+              assert(await page.evaluate(()=>document.activeElement?.id==='main-content'),'focus moved to main');
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no page overflow');
+              const bar=page.locator('nav[aria-label="Mobile contact actions"]');
+              assert.equal(await bar.locator('a').count(),3,'three contact actions');
+              assert.equal(await bar.isVisible(),width<1024,'mobile contact bar breakpoint');
+              assert(await page.locator('a[href="'+jotform+'"]').count()>0,'assessment CTA');
+              assert(await page.locator('a[href="'+calendly+'"]').count()>0,'Calendly CTA');
+              console.log('PASS live '+width+'px skip, landmarks, responsive, and contact paths');
+              await context.close();
+            }
+            const context=await browser.newContext({viewport:{width:390,height:844}});
+            const page=await context.newPage();
+            await page.goto(base,{waitUntil:'domcontentloaded'});
+            const faq=page.locator('#faq summary').first();
+            await faq.focus();
+            assert(await faq.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'),'FAQ focus outline');
+            await page.keyboard.press('Enter');
+            assert(await faq.evaluate(el=>el.parentElement?.open===true),'FAQ keyboard activation');
+            console.log('PASS live FAQ focus and keyboard activation');
+            for(const path of ['/real-estate','/tree-inventories']){
+              await page.goto(base+path,{waitUntil:'domcontentloaded'});
+              assert.equal(await page.locator('main').count(),1,'single main landmark '+path);
+              console.log('PASS live single main landmark '+path);
+            }
+            for(const [label,url] of [['Jotform',jotform],['Calendly',calendly]]){
+              const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200,label+' external destination');
+              if(label==='Jotform')assert(await page.locator('input[type=file]').count()>0,'Jotform photo upload retained');
+              console.log('PASS live '+label+' destination; no form submission or booking');
+            }
+            await context.close();
+          } finally {await browser.close();}
+          JS
