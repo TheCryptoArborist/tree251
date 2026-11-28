@@ -67,12 +67,12 @@ export function ArboristLogo({
     <div className={`flex min-w-0 items-center gap-3 ${className}`}>
       <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-md bg-emerald-950 ring-1 ring-lime-300/25 ${compact ? "size-10 sm:size-12" : "size-12 sm:size-14"}`}>
         <Image
-          src="/arborist-logo-cropped.png"
+          src="/arborist-logo-optimized.webp"
           alt="The Arborist logo"
           width={56}
           height={56}
           className="h-full w-full object-contain"
-          priority
+          quality={65}
           sizes="56px"
         />
       </span>

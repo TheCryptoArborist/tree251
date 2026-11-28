@@ -49,7 +49,7 @@ const structuredData = {
   "@id": `${siteUrl}/#the-arborist`,
   name: "The Arborist",
   url: siteUrl,
-  image: `${siteUrl}/arborist-logo-cropped.png`,
+  image: `${siteUrl}/arborist-social-512.png`,
   description: siteDescription,
   sameAs: socialProfileUrls,
   founder: {
@@ -131,7 +131,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/arborist-logo-cropped.png",
+        url: "/arborist-social-512.png",
         alt: "The Arborist logo"
       }
     ]
@@ -140,11 +140,11 @@ export const metadata: Metadata = {
     card: "summary",
     title: siteTitle,
     description: siteDescription,
-    images: ["/arborist-logo-cropped.png"]
+    images: ["/arborist-social-512.png"]
   },
   icons: {
-    icon: "/arborist-logo-cropped.png",
-    apple: "/arborist-logo-cropped.png"
+    icon: "/arborist-favicon-96.png",
+    apple: "/arborist-apple-touch-180.png"
   }
 };
 

@@ -1,0 +1,44 @@
+name: Generate optimized homepage source assets on performance branch
+on:
+  push:
+    branches: [perf/homepage-image-third-party-pass]
+    paths:
+      - '.github/workflows/homepage-optimized-source-assets.yml'
+permissions:
+  contents: write
+jobs:
+  create-sources:
+    if: github.ref == 'refs/heads/perf/homepage-image-third-party-pass'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/asset-tools" --no-save --package-lock=false sharp
+      - name: Generate separately named source assets
+        run: |
+          TOOLS_DIR="$RUNNER_TEMP/asset-tools/node_modules" node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          import path from 'node:path';
+          const requireFromTools = createRequire(path.join(process.env.TOOLS_DIR,'package.json'));
+          const sharp = requireFromTools('sharp');
+          const logo = 'public/arborist-logo-cropped.png';
+          await sharp(logo).webp({ quality: 82, effort: 4, alphaQuality: 100 }).toFile('public/arborist-logo-optimized.webp');
+          await sharp(logo).resize(96,96,{fit:'contain'}).png({compressionLevel:9}).toFile('public/arborist-favicon-96.png');
+          await sharp(logo).resize(180,180,{fit:'contain'}).png({compressionLevel:9}).toFile('public/arborist-apple-touch-180.png');
+          await sharp(logo).resize(512,512,{fit:'contain'}).png({compressionLevel:9}).toFile('public/arborist-social-512.png');
+          await sharp('public/consult-request-background.jpeg').jpeg({ quality: 75, mozjpeg: true }).toFile('public/consult-request-background-optimized.jpg');
+          console.log('Created optimized derivatives; original files remain unchanged.');
+          JS
+      - name: Commit assets to review branch, never main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/arborist-logo-optimized.webp public/arborist-favicon-96.png public/arborist-apple-touch-180.png public/arborist-social-512.png public/consult-request-background-optimized.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add optimized homepage image derivatives for review"
+          git push origin HEAD:perf/homepage-image-third-party-pass
