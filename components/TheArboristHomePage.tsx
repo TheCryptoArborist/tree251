@@ -176,6 +176,7 @@ export function TheArboristHomePage() {
           alt="Tree canopy background for independent arborist assessments"
           fill
           priority
+          quality={65}
           sizes="100vw"
           className="absolute inset-0 -z-20 object-cover opacity-75"
         />
