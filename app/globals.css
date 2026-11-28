@@ -106,6 +106,14 @@ textarea {
   }
 }
 
+/* Reserve room for the fixed mobile call/scheduling/assessment actions.
+   Without this clearance, the final footer links can sit behind the action bar. */
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -59,7 +59,9 @@ jobs:
               try {
                 const response = await page.goto(origin + '/?navigation-check=' + Date.now(), { waitUntil: 'load', timeout: 15000 });
                 const nav = page.getByRole('navigation', { name: 'Mobile quick navigation' });
-                if (response?.ok() && await nav.locator('a').first().textContent() === 'Start Here') { ready = true; break; }
+                const actions = page.locator('nav[aria-label="Mobile contact actions"] a');
+                const actionNames = (await actions.allTextContents()).map(text => text.trim());
+                if (response?.ok() && await nav.locator('a').first().textContent() === 'Start Here' && JSON.stringify(actionNames) === JSON.stringify(['Call', 'Phone consult', 'Assessment'])) { ready = true; break; }
               } catch {}
               await new Promise(resolve => setTimeout(resolve, 5000));
             }
@@ -82,7 +84,7 @@ jobs:
                 assert(await footer.locator('a[href="'+destination+'"]').count()>0,'Footer route missing '+destination);
               }
               const contacts = page.locator('nav[aria-label="Mobile contact actions"]');
-              assert.deepEqual((await contacts.locator('a').allTextContents()).map(t => t.trim()), ['Call', 'Schedule', 'Request']);
+              assert.deepEqual((await contacts.locator('a').allTextContents()).map(t => t.trim()), ['Call', 'Phone consult', 'Assessment']);
               assert.equal(await contacts.locator('a').first().getAttribute('href'), 'tel:+12516223200');
               if (width < 1024) {
                 assert(await nav.isVisible());
