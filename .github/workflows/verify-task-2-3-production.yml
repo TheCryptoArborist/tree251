@@ -38,10 +38,10 @@ jobs:
               const page=await context.newPage();
               const response=await page.goto(origin,{waitUntil:'domcontentloaded',timeout:30000});
               assert.equal(response?.status(),200,'homepage response');
-              const mobile=page.getByRole('navigation',{name:'Mobile quick navigation'});
+              const mobile=page.locator('nav[aria-label="Mobile quick navigation"]');
               const items=await mobile.locator('a').evaluateAll(as=>as.map(a=>[a.textContent.trim(),a.getAttribute('href')]));
               assert.deepEqual(items,expectedMobile,'mobile links and order');
-              const desktop=page.getByRole('navigation',{name:'Primary navigation'});
+              const desktop=page.locator('nav[aria-label="Primary navigation"]');
               const texts=(await desktop.locator(':scope > a').allTextContents()).map(s=>s.trim());
               assert.deepEqual(texts,['Services','Inventories','Real Estate','About']);
               assert.equal(await desktop.locator('a[href="/permit-checker"]').count(),1,'desktop resources checker');
@@ -51,7 +51,7 @@ jobs:
               for(const href of ['/#services','/tree-inventories','/real-estate','/plant','/permit-checker','/knowledge-center','/historic-trees','/#google-reviews']){
                 assert(await footer.locator('a[href="'+href+'"]').count()>0,'Missing footer path '+href);
               }
-              const actions=page.getByRole('navigation',{name:'Mobile contact actions'});
+              const actions=page.locator('nav[aria-label="Mobile contact actions"]');
               assert.equal(await actions.isVisible(),width<1024);
               assert.equal(await actions.locator('a[href="tel:+12516223200"]').count(),1);
               assert.equal(await actions.locator('a[href="'+jotform+'"]').count(),1);
