@@ -193,18 +193,20 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <nav aria-label="Mobile quick navigation" className="flex gap-1 overflow-x-auto border-t border-teal-300/15 px-2 py-1.5 text-center text-xs font-black text-emerald-50/90 lg:hidden">
+        <nav aria-label="Mobile quick navigation — scroll horizontally for more pages" className="flex gap-1 overflow-x-auto overscroll-x-contain border-t border-teal-300/15 px-2 py-1.5 text-center text-xs font-black text-emerald-50/90 lg:hidden">
           <Link href="/#start-here" className="min-w-[5.2rem] rounded-full border border-white/10 px-2 py-2.5 focus-ring">Start Here</Link>
           <Link href="/#services" className="min-w-[5.2rem] rounded-full border border-white/10 px-2 py-2.5 focus-ring">Services</Link>
-          <Link href="/real-estate" className="min-w-[5.8rem] rounded-full border border-white/10 px-2 py-2.5 focus-ring">Real Estate</Link>
+          <Link href="/real-estate" className="min-w-[5.8rem] shrink-0 rounded-full border border-white/10 px-2 py-2.5 focus-ring">Real Estate</Link>
+          <Link href="/tree-inventories" className="min-w-[5.8rem] shrink-0 rounded-full border border-white/10 px-2 py-2.5 focus-ring">Inventories</Link>
           <a href="/permit-checker" data-track-event="Permit Checker Click" data-track-location="mobile_navigation" className="min-w-[7.5rem] rounded-full border border-[#f6c95a]/45 bg-[#f6c95a]/10 px-3 py-2.5 focus-ring">Permit Checker</a>
           <Link href="/#resources-projects" className="min-w-[6rem] rounded-full border border-white/10 px-2 py-2.5 focus-ring">Resources</Link>
         </nav>
       </header>
 
-      <nav aria-label="Mobile contact actions" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t border-teal-300/20 bg-[#050b12]/97 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-14px_34px_rgba(0,0,0,0.4)] backdrop-blur-xl lg:hidden">
+      <nav aria-label="Mobile contact actions" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 gap-1 border-t border-teal-300/20 bg-[#050b12]/97 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-14px_34px_rgba(0,0,0,0.4)] backdrop-blur-xl lg:hidden">
         <a
           href="tel:+12516223200"
+          aria-label="Call The Arborist by phone"
           data-track-event="Phone Click"
           data-track-location="mobile_sticky_bar"
           className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-black uppercase tracking-[0.04em] text-white focus-ring"
@@ -214,6 +216,7 @@ export function SiteHeader() {
         </a>
         <a
           href={calendlySchedulingUrl}
+          aria-label="Schedule a phone consultation (opens in a new tab)"
           target="_blank"
           rel="noreferrer"
           data-track-event="Schedule Phone Click"
@@ -221,10 +224,11 @@ export function SiteHeader() {
           className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border-x border-white/10 text-xs font-black uppercase tracking-[0.04em] text-white focus-ring"
         >
           <CalendarDays className="size-4 text-[#f6c95a]" aria-hidden="true" />
-          Schedule
+          <span className="text-center leading-tight">Phone consult</span>
         </a>
         <Link
           href={consultationAnchor}
+          aria-label="Request a tree assessment (opens the request form in a new tab)"
           target="_blank"
           rel="noopener noreferrer"
           data-track-event="Request Assessment Click"
@@ -232,7 +236,7 @@ export function SiteHeader() {
           className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl bg-[#f6c95a] text-xs font-black uppercase tracking-[0.04em] text-[#06110d] focus-ring"
         >
           <ArrowRight className="size-4" aria-hidden="true" />
-          Request
+          <span className="text-center leading-tight">Assessment</span>
         </Link>
       </nav>
     </>
