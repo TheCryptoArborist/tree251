@@ -61,7 +61,8 @@ jobs:
                 assert(b && b.width>=44 && b.height>=44,'Mobile touch target too small');
               }
               const quick=page.getByRole('navigation',{name:/Mobile quick navigation/});
-              assert(await quick.getByRole('link',{name:'Inventories'}).count()===1,'Missing inventory navigation');
+              assert.equal(await quick.getByRole('link',{name:'Start Here'}).count(),1,'Start Here navigation missing');
+              assert.equal(await quick.getByRole('link',{name:'Services'}).count(),1,'Services navigation missing');
               await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
               await page.waitForTimeout(200);
               const overlay=await bar.boundingBox();
