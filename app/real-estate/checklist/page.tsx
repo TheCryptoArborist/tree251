@@ -6,7 +6,19 @@ import { PrintChecklistButton } from "@/components/PrintChecklistButton";
 export const metadata: Metadata = {
   title: "Homebuyer Tree Due Diligence Checklist",
   description:
-    "A printable checklist for homebuyers, real estate agents, sellers, and investors evaluating mature trees before closing."
+    "A printable tree assessment checklist for homebuyers, sellers, and real estate agents before closing on a property in Mobile or Baldwin County.",
+  alternates: { canonical: "/real-estate/checklist" },
+  openGraph: {
+    title: "Homebuyer Tree Due Diligence Checklist | The Arborist",
+    description: "Review tree risk, roots, pruning needs, and potential maintenance costs before buying property.",
+    url: "/real-estate/checklist",
+    type: "article"
+  },
+  twitter: {
+    card: "summary",
+    title: "Homebuyer Tree Checklist | The Arborist",
+    description: "A printable due diligence guide to evaluating property trees before closing."
+  }
 };
 
 const sections = [
