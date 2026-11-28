@@ -68,6 +68,14 @@ try {
     const hashAt=target.indexOf("#");
     const pathname=hashAt<0?target:target.slice(0,hashAt);
     const hash=hashAt<0?"":target.slice(hashAt+1);
+    if (pathname === "/schedule") {
+      const response=await context.request.get(origin+pathname,{maxRedirects:0,timeout:20000});
+      if(![301,302,303,307,308].includes(response.status()) || !(response.headers()["location"]||"").includes(calendly)) {
+        broken.push({target,error:"scheduling redirect invalid",sources});
+      }
+      checked++;
+      continue;
+    }
     if (!cache.has(pathname)) {
       const response=await context.request.get(origin+pathname,{timeout:20000});
       const status=response.status();
