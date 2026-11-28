@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, ImageUp } from "lucide-react";
+import { ExternalLink, ImageUp } from "lucide-react";
 import { jotformConsultationUrl } from "@/components/ConsultBranding";
 
 export function ConsultationRequestForm() {
