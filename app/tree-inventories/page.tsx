@@ -258,6 +258,15 @@ export default function TreeInventoriesPage() {
         </div>
       </section>
 
+      <section aria-labelledby="inventory-estimate-heading" className="bg-emerald-950 px-4 py-9 text-white sm:px-6 sm:py-12 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="inventory-estimate-heading" className="text-2xl font-black sm:text-3xl">How inventory projects are scoped and quoted</h2>
+          <p className="mt-3 text-sm leading-7 text-emerald-50/80 sm:text-base">
+            Inventory fees are project-specific. The estimate depends on the approximate tree count, site size and access, required measurements and data fields, mapping or survey coordination, requested file formats, and travel. A spreadsheet, map, report, and follow-up visit are not assumed to be included together; the agreed proposal identifies exactly what will be delivered and any additional fees before work begins.
+          </p>
+        </div>
+      </section>
+
       <section className="bg-[#07131b] px-4 py-12 text-white sm:px-6 sm:py-16 lg:px-8">
         <div className="mx-auto max-w-5xl rounded-2xl border border-teal-300/20 bg-white/[0.05] p-6 text-center shadow-[0_22px_60px_rgba(0,0,0,0.24)] sm:p-10">
           <TreePine className="mx-auto size-10 text-[#f6c95a]" aria-hidden="true" />
