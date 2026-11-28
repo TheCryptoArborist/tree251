@@ -38,6 +38,8 @@ export function RealEstateHomeSection() {
             </Link>
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="homepage_real_estate_section"
               className="inline-flex min-h-12 items-center justify-center rounded-full border border-teal-300/30 bg-[#050b12]/70 px-6 py-3 text-sm font-black uppercase tracking-[0.04em] text-white transition hover:border-[#f6c95a]/70 hover:bg-[#0b1f17] focus-ring"
