@@ -214,6 +214,8 @@ export function EngagementToolsSection() {
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <a
                   href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
                   data-track-event="Request Assessment Click"
                   data-track-location="self_check_recommendation"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
@@ -255,6 +257,8 @@ export function EngagementToolsSection() {
               </ul>
               <a
                 href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
                 data-track-event="Submit Photos Click"
                 data-track-location="photo_guide"
                 className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring sm:w-auto"
@@ -285,6 +289,8 @@ export function EngagementToolsSection() {
               </div>
               <a
                 href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
                 data-track-event="Ask Arborist Click"
                 data-track-location="ask_arborist_panel"
                 className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-300/30 bg-[#07131b] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-white transition hover:border-[#f6c95a]/70 hover:bg-[#0b1f17] focus-ring sm:w-auto"
