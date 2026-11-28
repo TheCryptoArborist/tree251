@@ -40,9 +40,8 @@ jobs:
           const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
           const expected = [
             ['Start Here', '/#start-here'], ['Services', '/#services'],
-            ['Planting & Care', '/plant'], ['Permit Checker', '/permit-checker'],
-            ['Inventories', '/tree-inventories'], ['Real Estate', '/real-estate'],
-            ['Storm Checklist', '/resources/storm-tree-checklist']
+            ['Real Estate', '/real-estate'], ['Permit Checker', '/permit-checker'],
+            ['Resources', '/#resources-projects']
           ];
           const results = [];
           const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -74,9 +73,14 @@ jobs:
               assert.deepEqual(actual, expected, 'All mobile links and their destinations must be preserved in the requested order');
               assert.equal(await page.locator('#start-here').count(), 1);
               assert.equal(await page.locator('#services').count(), 1);
+              assert.equal(await page.locator('#resources-projects').count(), 1);
               const desktop = page.locator('nav[aria-label="Primary navigation"]');
-              assert.deepEqual((await desktop.locator(':scope > a').allTextContents()).map(t => t.trim()), ['Start Here', 'Services', 'Tree Inventories', 'Real Estate', 'Reviews', 'About']);
+              assert.deepEqual((await desktop.locator(':scope > a').allTextContents()).map(t => t.trim()), ['Services', 'Inventories', 'Real Estate', 'About']);
               assert.equal(await desktop.locator('a[href="/permit-checker"]').count(), 1);
+              const footer = page.locator('footer');
+              for (const destination of ['/tree-inventories','/real-estate','/plant','/knowledge-center','/historic-trees']) {
+                assert(await footer.locator('a[href="'+destination+'"]').count()>0,'Footer route missing '+destination);
+              }
               const contacts = page.locator('nav[aria-label="Mobile contact actions"]');
               assert.deepEqual((await contacts.locator('a').allTextContents()).map(t => t.trim()), ['Call', 'Schedule', 'Request']);
               assert.equal(await contacts.locator('a').first().getAttribute('href'), 'tel:+12516223200');
