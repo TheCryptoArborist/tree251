@@ -71,6 +71,7 @@ jobs:
               assert.equal(n.length,1,'One assessment click must create one event');
               console.log('PASS '+width+'px conversion intent and PII-safe properties');
               await page.goto('http://localhost:3000/real-estate?email=private@example.com',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.__captured?.some(e=>e.name==='Service Page View' && e.props.page==='/real-estate'),{timeout:12000});
               const pageViews=await page.evaluate(()=>window.__captured.filter(e=>e.name==='Service Page View'));
               assert(pageViews.some(x=>x.props.page==='/real-estate'));
               assert(!JSON.stringify(pageViews).includes('private@example.com'));
