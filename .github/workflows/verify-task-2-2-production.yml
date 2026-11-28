@@ -1,0 +1,68 @@
+name: Verify Task 2.2 on live production
+on:
+  push:
+    branches: [verify/task-2-2-production]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/tree251-live" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/tree251-live/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Read-only production audit of scope, pricing, Calendly, and Jotform
+        run: |
+          PW="$RUNNER_TEMP/tree251-live/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium } = await import(pathToFileURL(process.env.PW).href);
+          const root = 'https://www.tree251.xyz';
+          const jotform = 'https://form.jotform.com/221198646412861';
+          const calendly = 'https://calendly.com/petertoler/tree-care-phone-consultation';
+          const browser = await chromium.launch({headless:true});
+          try {
+            for (const width of [390,1365]) {
+              const context = await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
+              const page = await context.newPage();
+              for (const [path,phrases] of [
+                ['/', ['Scope and fees are confirmed before a site visit.','How are consulting fees determined?','Are travel charges included?','What does an initial consultation include?']],
+                ['/real-estate',['What is included in a real estate tree consultation?','due-diligence deadline']],
+                ['/tree-inventories',['How inventory projects are scoped and quoted','the agreed proposal identifies exactly what will be delivered']]
+              ]) {
+                const response = await page.goto(root+path,{waitUntil:'domcontentloaded',timeout:30000});
+                assert.equal(response?.status(),200,'HTTP '+path);
+                const text = await page.locator('body').innerText();
+                for (const phrase of phrases) assert(text.includes(phrase),'Missing '+phrase+' on '+path);
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow '+path);
+                console.log('PASS live '+path+' at '+width+'px: scope, fees and layout');
+              }
+              const requestLinks = page.locator('a[href="'+jotform+'"]');
+              await page.goto(root+'/',{waitUntil:'domcontentloaded'});
+              assert(await page.locator('a[href="'+jotform+'"]').count()>0,'Homepage request link');
+              assert(await page.locator('a[href="'+calendly+'"]').count()>0,'Homepage scheduling link');
+              console.log('PASS live homepage Jotform and Calendly links at '+width+'px');
+              await context.close();
+            }
+            {
+              const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              const page = await context.newPage();
+              for (const [name,url] of [['Jotform',jotform],['Calendly',calendly]]) {
+                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+                assert.equal(response?.status(),200,name+' external destination');
+                if(name==='Jotform') assert(await page.locator('input[type="file"]').count()>0,'Photo upload');
+                console.log('PASS '+name+' external destination');
+              }
+              const response = await page.goto(root+'/schedule',{waitUntil:'domcontentloaded',timeout:30000});
+              assert(page.url().startsWith(calendly),'/schedule must redirect to current 15-minute appointment URL');
+              console.log('PASS /schedule redirect');
+              await context.close();
+            }
+          } finally { await browser.close(); }
+          JS
