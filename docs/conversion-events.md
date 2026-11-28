@@ -29,3 +29,7 @@ The existing bridge contained optional Plausible and Google Analytics hooks. The
 Integration options: Plausible, Google Analytics via gtag, or an existing Google Tag Manager dataLayer. Configure only one intended provider path per event to avoid duplicate counts. Review any necessary privacy disclosure and consent requirements before loading a third-party analytics provider.
 
 For verification, inspect the browser event capture with an instrumented mock; test clicks without submitting an assessment or booking a consultation.
+
+## Task 3.1 reporting readiness
+
+See [conversion-reporting-readiness.md](./conversion-reporting-readiness.md) for the audit, free reporting alternatives, data definitions, privacy requirements, and the owner-controlled provider activation checklist. No provider is installed by that documentation-only task.
