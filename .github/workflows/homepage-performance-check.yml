@@ -41,8 +41,8 @@ jobs:
           const home = readFileSync('components/TheArboristHomePage.tsx', 'utf8');
           const brand = readFileSync('components/ConsultBranding.tsx', 'utf8');
           const agent = readFileSync('components/DesktopJotformAgent.tsx', 'utf8');
-          assert.match(home, /src="\/consult-request-background.jpeg"[\s\S]{0,190}priority[\s\S]{0,80}quality=\{65\}/);
-          assert.match(brand, /src="\/arborist-logo-cropped.png"[\s\S]{0,190}quality=\{65\}/);
+          assert.match(home, /src="\/consult-request-background-optimized.jpg"[\s\S]{0,190}priority[\s\S]{0,80}quality=\{65\}/);
+          assert.match(brand, /src="\/arborist-logo-optimized.webp"[\s\S]{0,190}quality=\{65\}/);
           assert.match(brand, /jotformConsultationUrl\s*=\s*"https:\/\/form\.jotform\.com\/221198646412861"/);
           assert.match(brand, /calendlySchedulingUrl\s*=\s*"https:\/\/calendly\.com\/petertoler\/tree-care-phone-consultation"/);
           assert.match(agent, /window\.setTimeout\(loadAgent, 1800\)/);
