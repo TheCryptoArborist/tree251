@@ -441,7 +441,7 @@ export function TheArboristHomePage() {
             <p className="font-black uppercase tracking-[0.14em] text-[#f6c95a]">Contact</p>
             <ul className="mt-4 space-y-2">
               <li><a href={consultationAnchor} target="_blank" rel="noopener noreferrer" className="hover:text-white focus-ring">Request a Tree Assessment</a></li>
-              <li><a href={phoneConsultationAnchor} className="hover:text-white focus-ring">Schedule a Phone Consultation</a></li>
+              <li><a href={phoneConsultationAnchor} target="_blank" rel="noopener noreferrer" className="hover:text-white focus-ring">Schedule a Phone Consultation</a></li>
               <li><a href={isaCredentialUrl} target="_blank" rel="noreferrer" className="hover:text-white focus-ring">Verify ISA Credentials</a></li>
               <li><Link href={reportVerificationPath} className="text-emerald-50/55 hover:text-white focus-ring">Report verification</Link></li>
             </ul>
