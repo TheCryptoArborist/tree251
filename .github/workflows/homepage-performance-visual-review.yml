@@ -1,0 +1,120 @@
+name: Homepage production and preview visual audit
+on:
+  push:
+    branches: [perf/homepage-image-third-party-pass]
+    paths:
+      - '.github/workflows/homepage-performance-visual-review.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/homepage-performance-visual-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser and image tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-tools" --no-save --package-lock=false playwright sharp
+          "$RUNNER_TEMP/visual-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Inspect original assets, create candidate alternatives and compare websites
+        run: |
+          mkdir -p performance-review
+          TOOLS_DIR="$RUNNER_TEMP/visual-tools/node_modules" node --input-type=module <<'JS'
+          import { mkdir, writeFile, stat } from 'node:fs/promises';
+          import { pathToFileURL } from 'node:url';
+          import path from 'node:path';
+          const sharp = (await import(pathToFileURL(path.join(process.env.TOOLS_DIR, 'sharp/lib/index.js')).href)).default;
+          const { chromium } = await import(pathToFileURL(path.join(process.env.TOOLS_DIR, 'playwright/index.mjs')).href);
+          const root = 'performance-review';
+          await mkdir(root, { recursive: true });
+          const assets = [];
+          for (const [key, source, variants] of [
+            ['logo', 'public/arborist-logo-cropped.png', [
+              ['webp-q82', 'webp', { quality: 82, effort: 4, alphaQuality: 100 }],
+              ['webp-lossless', 'webp', { lossless: true, effort: 4 }]
+            ]],
+            ['hero', 'public/consult-request-background.jpeg', [
+              ['jpeg-q75', 'jpeg', { quality: 75, mozjpeg: true }],
+              ['webp-q76', 'webp', { quality: 76, effort: 4 }]
+            ]]
+          ]) {
+            const meta = await sharp(source).metadata();
+            const originalBytes = (await stat(source)).size;
+            const candidates = [];
+            for (const [tag, format, options] of variants) {
+              const ext = format === 'jpeg' ? 'jpg' : format;
+              const target = path.join(root, key + '-' + tag + '.' + ext);
+              await sharp(source).toFormat(format, options).toFile(target);
+              const bytes = (await stat(target)).size;
+              candidates.push({ file: target, bytes, reductionPercent: +(100 * (1 - bytes / originalBytes)).toFixed(1) });
+            }
+            assets.push({ source, originalBytes, width: meta.width, height: meta.height, alpha: meta.hasAlpha, candidates });
+          }
+          await writeFile(path.join(root, 'image-candidates.json'), JSON.stringify(assets, null, 2));
+          console.log('Image sizes:', JSON.stringify(assets));
+          const browser = await chromium.launch({ headless: true });
+          const samples = [];
+          try {
+            for (const width of [390, 1365]) {
+              for (const [name, origin] of [
+                ['production', 'https://www.tree251.xyz'],
+                ['preview', 'https://deploy-preview-18--tree251.netlify.app']
+              ]) {
+                const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+                const page = await context.newPage();
+                await page.addInitScript(() => {
+                  window.__auditLCP = null;
+                  try {
+                    new PerformanceObserver(list => {
+                      const entries = list.getEntries();
+                      if (entries.length) window.__auditLCP = entries[entries.length - 1].startTime;
+                    }).observe({ type: 'largest-contentful-paint', buffered: true });
+                  } catch {}
+                });
+                try {
+                  const response = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                  await page.locator('h1').first().waitFor({ timeout: 10000 });
+                  await page.waitForTimeout(2600);
+                  await page.screenshot({ path: path.join(root, name + '-' + width + '.png'), animations: 'disabled' });
+                  const data = await page.evaluate(() => {
+                    const n = performance.getEntriesByType('navigation')[0];
+                    return {
+                      ttfbMs: n ? Math.round(n.responseStart) : null,
+                      domContentLoadedMs: n ? Math.round(n.domContentLoadedEventEnd) : null,
+                      observedLcpMs: window.__auditLCP,
+                      jotformAssistantPresent: Boolean(document.getElementById('jotform-agent-desktop')),
+                      ctaHref: document.querySelector('a[data-track-event="Request Assessment Click"]')?.href || null,
+                      images: [...document.images].filter(i => /arborist-logo|consult-request-background/.test(i.currentSrc))
+                        .slice(0, 4).map(i => ({ currentSrc: i.currentSrc, complete: i.complete, naturalWidth: i.naturalWidth })),
+                      resources: performance.getEntriesByType('resource').filter(r => /_next\/image|arborist-logo|consult-request-background/.test(r.name))
+                        .slice(0, 25).map(r => ({ name: r.name, durationMs: Math.round(r.duration), encodedBodySize: r.encodedBodySize, transferSize: r.transferSize }))
+                    };
+                  });
+                  samples.push({ name, width, status: response?.status(), ...data });
+                } catch (e) {
+                  samples.push({ name, width, error: String(e) });
+                } finally {
+                  await context.close();
+                }
+              }
+            }
+          } finally { await browser.close(); }
+          await writeFile(path.join(root, 'browser-measurements.json'), JSON.stringify(samples, null, 2));
+          console.log('Browser samples:', JSON.stringify(samples).slice(0, 6500));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tree251-homepage-performance-review
+          path: performance-review/
+          retention-days: 14
