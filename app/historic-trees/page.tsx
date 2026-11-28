@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { consultationAnchor } from "@/components/ConsultBranding";
 import {
   ArrowRight,
   BookOpen,
@@ -187,6 +188,14 @@ export default function HistoricTreesPage() {
         </div>
       </section>
 
+      <aside aria-label="Tree preservation consulting" className="border-t border-teal-300/15 bg-[#07131b] py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="max-w-4xl text-sm leading-7 text-emerald-50/80">
+            <strong className="text-white">Caring for a mature or significant tree?</strong> Private tree preservation and construction-planning consultations are separate from the community nomination project.
+            {" "}<a href={consultationAnchor} target="_blank" rel="noopener noreferrer" data-track-event="Request Assessment Click" data-track-location="historic_trees_preservation" className="inline-flex min-h-11 items-center gap-1 font-black text-[#f6c95a] underline underline-offset-4 hover:text-[#ffdc70] focus-ring">Request preservation guidance <ArrowRight className="size-4" aria-hidden="true" /></a>
+          </p>
+        </div>
+      </aside>
       <section className="border-t border-teal-300/15 bg-[#050b12] py-10 sm:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="max-w-4xl text-xs leading-6 text-emerald-50/60 sm:text-sm">
