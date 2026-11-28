@@ -39,7 +39,8 @@ export const socialLinks = [
   { label: "Google", href: googleBusinessProfileUrl }
 ] as const;
 
-export const consultationAnchor = "/#consultation-request";
+// Existing assessment CTA destinations use this alias; Jotform is the sole live intake system.
+export const consultationAnchor = jotformConsultationUrl;
 export const phoneConsultationAnchor = calendlySchedulingUrl;
 export const scheduleCallAnchor = calendlySchedulingUrl;
 export const schedulePagePath = "/schedule";
