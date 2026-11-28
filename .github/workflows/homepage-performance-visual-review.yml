@@ -112,6 +112,9 @@ jobs:
                         .slice(0, 25).map(r => ({ name: r.name, durationMs: Math.round(r.duration), encodedBodySize: r.encodedBodySize, transferSize: r.transferSize }))
                     };
                   });
+                  if (name === 'preview' && !data.images.some(img => img.currentSrc.includes('consult-request-background-optimized.jpg'))) {
+                    throw new Error('Preview has not yet published the optimized hero image');
+                  }
                   samples.push({ name, width, status: response?.status(), ...data });
                 } catch (e) {
                   samples.push({ name, width, error: String(e) });
