@@ -1,0 +1,61 @@
+name: Verify PR19 production mobile journey
+on:
+  push:
+    branches: [verify/mobile-journey-production-19]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/live-qa" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/live-qa/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Verify published homepage and external CTA destinations
+        run: |
+          PW="$RUNNER_TEMP/live-qa/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          const expectJotform='https://form.jotform.com/221198646412861';
+          const expectCalendly='https://calendly.com/petertoler/tree-care-phone-consultation';
+          try {
+            for(const width of [320,375,390,430]) {
+              const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true});
+              const page=await context.newPage();
+              const response=await page.goto('https://www.tree251.xyz/',{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200);
+              const logo=page.getByAltText('The Arborist logo').first();
+              assert.equal(await logo.getAttribute('loading'),'eager');
+              await logo.evaluate(img=>img.decode());
+              assert(await logo.evaluate(img=>img.naturalWidth)>0);
+              assert.equal(await page.getByRole('link',{name:'Back to top'}).isVisible(),false);
+              const nav=page.getByRole('navigation',{name:'Mobile contact actions'});
+              assert(await nav.isVisible());
+              assert.equal(await nav.locator('a').count(),3);
+              const request=nav.locator('a[data-track-event="Request Assessment Click"]');
+              assert.equal(await request.getAttribute('href'),expectJotform);
+              assert.equal(await request.getAttribute('target'),'_blank');
+              assert.equal(await nav.locator('a[data-track-event="Schedule Phone Click"]').getAttribute('href'),expectCalendly);
+              assert.equal(await nav.locator('a[href^="tel:"]').getAttribute('href'),'tel:+12516223200');
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              console.log('PASS live '+width+'px: logo rendered, no overlap or overflow, Call/Schedule/Request destinations correct');
+              await context.close();
+            }
+            for(const [name,url] of [['Jotform',expectJotform],['Calendly',expectCalendly]]) {
+              const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              const page=await context.newPage();
+              const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200,name+' public page');
+              console.log('PASS '+name+' public destination');
+              await context.close();
+            }
+          } finally { await browser.close(); }
+          JS
