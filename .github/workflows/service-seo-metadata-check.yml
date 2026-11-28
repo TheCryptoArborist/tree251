@@ -1,0 +1,75 @@
+name: Service SEO and canonical regression
+on:
+  push:
+    branches: [seo/task-2-5-service-discovery]
+  pull_request:
+    branches: [main]
+    paths:
+      - app/layout.tsx
+      - app/tree-inventories/page.tsx
+      - app/real-estate/checklist/page.tsx
+      - app/sitemap.ts
+      - .github/workflows/service-seo-metadata-check.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Check rendered search metadata and sitemap
+        run: |
+          npm install --prefix "$RUNNER_TEMP/seo-tools" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/seo-tools/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-seo.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/seo-tools/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const {chromium}=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try{
+            const page=await browser.newPage();
+            for(const [path,titlePart] of [
+              ['/tree-inventories','Tree Inventories & Surveys in Mobile and Baldwin Counties'],
+              ['/real-estate/checklist','Homebuyer Tree Due Diligence Checklist']
+            ]){
+              const response=await page.goto('http://localhost:3000'+path,{waitUntil:'domcontentloaded'});
+              assert.equal(response?.status(),200,path);
+              assert((await page.title()).includes(titlePart),'Distinct title '+path);
+              assert((await page.title()).split('The Arborist').length<=2,'No double site brand '+path);
+              const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+              assert.equal(canonical,'https://tree251.xyz'+path,'Unique canonical '+path);
+              const og=await page.locator('meta[property="og:url"]').getAttribute('content');
+              assert.equal(og,'https://tree251.xyz'+path,'OG URL '+path);
+              assert((await page.locator('meta[name="description"]').getAttribute('content')).length>=90);
+              console.log('PASS '+path+' unique title, canonical, OG and description');
+            }
+            const res=await page.request.get('http://localhost:3000/sitemap.xml');
+            assert.equal(res.status(),200);
+            const xml=await res.text();
+            assert(xml.includes('https://tree251.xyz/real-estate/checklist'),'Checklist in sitemap');
+            console.log('PASS sitemap includes real estate checklist');
+            await page.goto('http://localhost:3000/',{waitUntil:'domcontentloaded'});
+            assert((await page.locator('meta[name="description"]').getAttribute('content')).includes('Mobile, Alabama'));
+            console.log('PASS homepage description');
+          }finally{await browser.close();}
+          JS
