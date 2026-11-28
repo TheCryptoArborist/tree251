@@ -1,0 +1,78 @@
+name: Verify Task 2.1 on live production
+on:
+  push:
+    branches: [verify/task-2-1-production]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/tree251-live" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/tree251-live/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Read-only test of seven published pages, permitting, Jotform and Calendly
+        run: |
+          PW="$RUNNER_TEMP/tree251-live/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const base='https://www.tree251.xyz';
+          const jotform='https://form.jotform.com/221198646412861';
+          const calendly='https://calendly.com/petertoler/tree-care-phone-consultation';
+          const paths=[
+            ['/plant','planting_guide'],
+            ['/real-estate','real_estate_closing_cta'],
+            ['/historic-trees','historic_trees_preservation'],
+            ['/knowledge-center','knowledge_center_context'],
+            ['/resources/storm-tree-checklist','storm_checklist'],
+            ['/resources/tree-benefit-calculator','tree_benefit_calculator_limitations'],
+            ['/permit-checker','permit_checker_context']
+          ];
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [390,1365]){
+              const context=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
+              const page=await context.newPage();
+              for(const [url,location] of paths){
+                const response=await page.goto(base+url,{waitUntil:'domcontentloaded',timeout:30000});
+                assert.equal(response?.status(),200,'HTTP '+url);
+                if(url==='/permit-checker'){
+                  assert(page.url().includes('/testing/mobile-tree-checker.html'));
+                  assert((await page.locator('.hero .notice').innerText()).includes('make the final decisions on permit applications'));
+                  assert(await page.locator('#permitForm').count()>0);
+                }
+                const link=page.locator('a[data-track-location="'+location+'"][href="'+jotform+'"]');
+                assert((await link.count())>0,'Contextual assessment CTA '+url);
+                assert.equal(await link.first().getAttribute('target'),'_blank');
+                assert((await link.first().getAttribute('rel'))?.includes('noopener'));
+                const widthOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
+                assert(!widthOverflow,'Horizontal overflow at '+width+' '+url);
+                if(url==='/historic-trees'){
+                  assert(await page.locator('a[href="https://form.jotform.com/262003636182046"]').count()>0,'Historic nomination form retained');
+                }
+                if(url==='/real-estate'){
+                  const schedule=page.locator('a[data-track-location="real_estate_closing_cta"][href="'+calendly+'"]');
+                  assert((await schedule.count())>0);
+                }
+                console.log('PASS live '+url+' '+width+'px; contextual CTA and responsive layout');
+              }
+              await context.close();
+            }
+            for(const [label,url] of [['Jotform',jotform],['Calendly',calendly]]){
+              const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              const page=await context.newPage();
+              const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200,label+' destination HTTP status');
+              if(label==='Jotform')assert((await page.locator('input[type=file]').count())>0,'Jotform photo upload present');
+              console.log('PASS '+label+' public destination, no submission or booking');
+              await context.close();
+            }
+          }finally{await browser.close();}
+          JS
