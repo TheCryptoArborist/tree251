@@ -63,10 +63,19 @@ jobs:
               const quick=page.getByRole('navigation',{name:/Mobile quick navigation/});
               assert.equal(await quick.getByRole('link',{name:'Start Here'}).count(),1,'Start Here navigation missing');
               assert.equal(await quick.getByRole('link',{name:'Services'}).count(),1,'Services navigation missing');
-              await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+              await page.evaluate(()=>{
+                window.scrollTo(0,document.documentElement.scrollHeight);
+                document.body.scrollTop=document.body.scrollHeight;
+              });
               await page.waitForTimeout(200);
               const overlay=await bar.boundingBox();
               const footer=await page.locator('footer').last().boundingBox();
+              const geometry=await page.evaluate(()=>({
+                scrollY:window.scrollY,bodyScroll:document.body.scrollTop,
+                bodyPadding:getComputedStyle(document.body).paddingBottom,
+                documentHeight:document.documentElement.scrollHeight
+              }));
+              console.log('Footer clearance',width,{overlayY:overlay?.y,footerBottom:footer?.bottom,...geometry});
               assert(overlay && footer && footer.bottom<=overlay.y+2,'Footer covered by mobile bar at '+width);
               await page.close();
               console.log('PASS mobile navigation, accessible labels, touch targets, footer clearance: '+width+'px');
