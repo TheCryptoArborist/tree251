@@ -95,8 +95,11 @@ jobs:
               const assessment = page.locator('a[data-track-event="Request Assessment Click"]');
               assert((await assessment.count()) > 0, 'Missing primary assessment CTAs');
               for (const a of await assessment.all()) {
-                assert.equal(await a.getAttribute('href'), jotform);
-                assert.equal(await a.getAttribute('target'), '_blank');
+                const href = await a.getAttribute('href');
+                const target = await a.getAttribute('target');
+                console.log('Assessment CTA:', await a.getAttribute('data-track-location'), href, target);
+                assert.equal(href, jotform);
+                assert.equal(target, '_blank', 'Assessment CTA must open full screen: ' + (await a.getAttribute('data-track-location')));
               }
               const start = page.getByRole('link', { name: /Start Assessment Request/i });
               assert.equal(await start.getAttribute('href'), jotform);
