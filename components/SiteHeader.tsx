@@ -229,6 +229,8 @@ export function SiteHeader() {
         </a>
         <Link
           href={consultationAnchor}
+          target="_blank"
+          rel="noopener noreferrer"
           data-track-event="Request Assessment Click"
           data-track-location="mobile_sticky_bar"
           className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl bg-[#f6c95a] text-xs font-black uppercase tracking-[0.04em] text-[#06110d] focus-ring"
