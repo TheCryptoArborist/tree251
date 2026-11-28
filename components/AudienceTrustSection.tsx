@@ -48,7 +48,7 @@ export function AudienceTrustSection() {
                 <div key={title} className="rounded-lg bg-black/20 p-3">
                   <h3 className="text-sm font-black text-white">{title}</h3>
                   <p className="mt-1 text-xs leading-5 text-emerald-50/80">{detail}</p>
-                  <Link href={href} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-black text-[#f6c95a] focus-ring">
+                  <Link href={href} target={href === consultationAnchor ? "_blank" : undefined} rel={href === consultationAnchor ? "noopener noreferrer" : undefined} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-black text-[#f6c95a] focus-ring">
                     {label} <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -85,6 +85,8 @@ export function AudienceTrustSection() {
                 <p className="mt-3 flex-1 text-sm leading-6 text-emerald-50/80">{detail}</p>
                 <Link
                   href={href}
+                  target={href === consultationAnchor ? "_blank" : undefined}
+                  rel={href === consultationAnchor ? "noopener noreferrer" : undefined}
                   data-track-event="Audience Path Click"
                   data-track-label={title}
                   data-track-location="audience_pathways"
