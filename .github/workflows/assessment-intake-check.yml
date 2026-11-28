@@ -110,7 +110,7 @@ jobs:
               const booking = page.locator('a[href="' + calendly + '"]');
               assert((await booking.count()) > 0, 'Calendly booking CTA missing');
               if (width === 390) {
-                const sticky = page.locator('nav[aria-label="Mobile contact actions"] a[data-track-location="mobile_sticky_bar"]');
+                const sticky = page.locator('nav[aria-label="Mobile contact actions"] a[data-track-event="Request Assessment Click"]');
                 assert.equal(await sticky.getAttribute('href'), jotform);
                 assert.equal(await sticky.getAttribute('target'), '_blank');
               }
