@@ -222,7 +222,7 @@ export function TheArboristHomePage() {
           />
           <div className="mobile-service-choices mt-6 grid gap-3 md:hidden">
             {serviceGroups.slice(0, 3).map(({ title, href, icon: Icon }, index) => (
-              <Link key={title} href={href} data-track-event="Service Situation Click" data-track-label={title} data-track-location="mobile_services" className="flex min-h-24 items-center gap-3 rounded-xl border border-teal-300/25 bg-[#07131b] p-4 focus-ring">
+              <Link key={title} href={href} target={href === consultationAnchor ? "_blank" : undefined} rel={href === consultationAnchor ? "noopener noreferrer" : undefined} data-track-event="Service Situation Click" data-track-label={title} data-track-location="mobile_services" className="flex min-h-24 items-center gap-3 rounded-xl border border-teal-300/25 bg-[#07131b] p-4 focus-ring">
                 <Icon className="size-7 shrink-0 text-[#f6c95a]" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-black leading-5 text-white">{title}</span>
@@ -238,7 +238,7 @@ export function TheArboristHomePage() {
               </summary>
               <div className="mt-3 grid gap-2 border-t border-teal-300/20 pt-3">
                 {serviceGroups.slice(3).map(({ title, detail, href, label }) => (
-                  <Link key={title} href={href} data-track-event="Service Situation Click" data-track-label={title} data-track-location="mobile_more_services" className="block rounded-lg bg-black/20 px-3 py-3 focus-ring">
+                  <Link key={title} href={href} target={href === consultationAnchor ? "_blank" : undefined} rel={href === consultationAnchor ? "noopener noreferrer" : undefined} data-track-event="Service Situation Click" data-track-label={title} data-track-location="mobile_more_services" className="block rounded-lg bg-black/20 px-3 py-3 focus-ring">
                     <span className="block text-sm font-black text-white">{title}</span>
                     <span className="mt-1 block text-xs leading-5 text-emerald-50/75">{detail}</span>
                     <span className="mt-1 block text-xs font-black text-[#f6c95a]">{label} →</span>
@@ -256,6 +256,8 @@ export function TheArboristHomePage() {
                 <p className="mt-3 flex-1 text-sm leading-6 text-emerald-100/65">{detail}</p>
                 <Link
                   href={href}
+                  target={href === consultationAnchor ? "_blank" : undefined}
+                  rel={href === consultationAnchor ? "noopener noreferrer" : undefined}
                   data-track-event="Service Situation Click"
                   data-track-label={title}
                   data-track-location="services_section"
@@ -424,7 +426,7 @@ export function TheArboristHomePage() {
           <div>
             <p className="font-black uppercase tracking-[0.14em] text-[#f6c95a]">Contact</p>
             <ul className="mt-4 space-y-2">
-              <li><a href={consultationAnchor} className="hover:text-white focus-ring">Request a Tree Assessment</a></li>
+              <li><a href={consultationAnchor} target="_blank" rel="noopener noreferrer" className="hover:text-white focus-ring">Request a Tree Assessment</a></li>
               <li><a href={phoneConsultationAnchor} className="hover:text-white focus-ring">Schedule a Phone Consultation</a></li>
               <li><a href={isaCredentialUrl} target="_blank" rel="noreferrer" className="hover:text-white focus-ring">Verify ISA Credentials</a></li>
               <li><Link href={reportVerificationPath} className="text-emerald-50/55 hover:text-white focus-ring">Report verification</Link></li>
