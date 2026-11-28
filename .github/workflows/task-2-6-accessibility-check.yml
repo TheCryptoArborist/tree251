@@ -1,0 +1,75 @@
+name: Task 2.6 keyboard accessibility and landmarks
+on:
+  push:
+    branches: [accessibility/task-2-6-keyboard-landmarks]
+  pull_request:
+    branches: [main]
+    paths:
+      - app/layout.tsx
+      - app/globals.css
+      - components/TheArboristHomePage.tsx
+      - components/FAQSection.tsx
+      - .github/workflows/task-2-6-accessibility-check.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Keyboard navigation, focus and landmarks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/a11y-browser" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/a11y-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start >/tmp/tree251-accessibility.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do curl -fsS http://localhost:3000/ >/dev/null && break; sleep 2; done
+          PW="$RUNNER_TEMP/a11y-browser/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const {chromium}=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [320,390,768,1365]){
+              const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+              const page=await context.newPage();
+              await page.goto('http://localhost:3000/',{waitUntil:'domcontentloaded'});
+              assert.equal(await page.locator('main').count(),1,'exactly one main landmark');
+              assert.equal(await page.locator('#main-content').count(),1);
+              await page.keyboard.press('Tab');
+              assert(await page.locator('.skip-to-content').evaluate(el=>el===document.activeElement),'skip link first keyboard stop');
+              const visible=await page.locator('.skip-to-content').evaluate(el=>{const b=el.getBoundingClientRect();return b.top>=0&&b.bottom>0});
+              assert(visible,'focused skip link visible');
+              await page.keyboard.press('Enter');
+              await page.waitForFunction(()=>location.hash==='#main-content');
+              assert(await page.evaluate(()=>document.activeElement?.id==='main-content'),'main receives skip focus');
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow');
+              assert.equal(await page.locator('nav[aria-label="Mobile contact actions"] a').count(),3);
+              assert.equal(await page.locator('a[href="https://form.jotform.com/221198646412861"]').count()>0,true,'Jotform CTA retained');
+              console.log('PASS '+width+'px landmarks, skip-to-content, reduced motion, and contact paths');
+              await context.close();
+            }
+            const page=await browser.newPage();
+            await page.goto('http://localhost:3000/',{waitUntil:'domcontentloaded'});
+            const faq=page.locator('#faq summary').first();
+            await faq.focus();
+            assert(await faq.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'&&getComputedStyle(el).outlineColor!=='rgba(0, 0, 0, 0)'),'FAQ focus ring');
+            await page.keyboard.press('Enter');
+            assert(await faq.evaluate(el=>el.parentElement?.open===true),'FAQ keyboard expandable');
+            console.log('PASS FAQ keyboard focus and activation');
+          }finally{await browser.close();}
+          JS
