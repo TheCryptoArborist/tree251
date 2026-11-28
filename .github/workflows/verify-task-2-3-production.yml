@@ -1,0 +1,79 @@
+name: Verify Task 2.3 live website navigation
+on:
+  push:
+    branches: [verify/task-2-3-production]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/tree251-check" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/tree251-check/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Verify actual production menus, footer, Permit Checker and contact links
+        run: |
+          PW="$RUNNER_TEMP/tree251-check/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const origin='https://www.tree251.xyz';
+          const jotform='https://form.jotform.com/221198646412861';
+          const calendly='https://calendly.com/petertoler/tree-care-phone-consultation';
+          const browser=await chromium.launch({headless:true});
+          const expectedMobile=[
+            ['Start Here','/#start-here'],['Services','/#services'],
+            ['Real Estate','/real-estate'],['Permit Checker','/permit-checker'],
+            ['Resources','/#resources-projects']
+          ];
+          try{
+            for(const width of [320,390,768,1024,1440]){
+              const context=await browser.newContext({viewport:{width,height:900},isMobile:width<1024,hasTouch:width<1024});
+              const page=await context.newPage();
+              const response=await page.goto(origin,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200,'homepage response');
+              const mobile=page.getByRole('navigation',{name:'Mobile quick navigation'});
+              const items=await mobile.locator('a').evaluateAll(as=>as.map(a=>[a.textContent.trim(),a.getAttribute('href')]));
+              assert.deepEqual(items,expectedMobile,'mobile links and order');
+              const desktop=page.getByRole('navigation',{name:'Primary navigation'});
+              const texts=(await desktop.locator(':scope > a').allTextContents()).map(s=>s.trim());
+              assert.deepEqual(texts,['Services','Inventories','Real Estate','About']);
+              assert.equal(await desktop.locator('a[href="/permit-checker"]').count(),1,'desktop resources checker');
+              assert.equal(await mobile.isVisible(),width<1024);
+              assert.equal(await desktop.isVisible(),width>=1024);
+              const footer=page.locator('footer').first();
+              for(const href of ['/#services','/tree-inventories','/real-estate','/plant','/permit-checker','/knowledge-center','/historic-trees','/#google-reviews']){
+                assert(await footer.locator('a[href="'+href+'"]').count()>0,'Missing footer path '+href);
+              }
+              const actions=page.getByRole('navigation',{name:'Mobile contact actions'});
+              assert.equal(await actions.isVisible(),width<1024);
+              assert.equal(await actions.locator('a[href="tel:+12516223200"]').count(),1);
+              assert.equal(await actions.locator('a[href="'+jotform+'"]').count(),1);
+              assert.equal(await actions.locator('a[href="'+calendly+'"]').count(),1);
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+              console.log('PASS live '+width+'px desktop/mobile menus, footer and contact bar');
+              await context.close();
+            }
+            const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+            const page=await context.newPage();
+            const p=await page.goto(origin+'/permit-checker',{waitUntil:'domcontentloaded',timeout:30000});
+            assert.equal(p?.status(),200,'permit checker destination');
+            assert(page.url().includes('/testing/mobile-tree-checker.html'),'permit redirect');
+            assert(await page.locator('#permitForm').count()>0,'permit checker questionnaire');
+            assert((await page.locator('.hero .notice').innerText()).includes('make the final decisions on permit applications'),'City disclaimer');
+            console.log('PASS live Permit Checker and City authority language');
+            for(const [label,url] of [['Jotform',jotform],['Calendly',calendly]]){
+              const ext=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(ext?.status(),200,label+' destination');
+              if(label==='Jotform')assert(await page.locator('input[type=file]').count()>0,'Jotform photo upload');
+              console.log('PASS '+label+' external destination; no booking or submission');
+            }
+            await context.close();
+          }finally{await browser.close();}
+          JS
