@@ -43,9 +43,11 @@ without a separate dependency review.
 
 ## Calendly
 
-Phone consultation scheduling uses Peter Toler's active Calendly event type:
+Phone consultation scheduling uses the active 15-minute Calendly event type:
 
-- `NEXT_PUBLIC_CALENDLY_URL=https://calendly.com/pbtau63/30min`
+- `https://calendly.com/petertoler/tree-care-phone-consultation`
+
+The site currently takes its Calendly URL from `components/ConsultBranding.tsx`.
 
 ## Current Homepage Focus
 
