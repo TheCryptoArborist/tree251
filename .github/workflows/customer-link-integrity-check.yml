@@ -1,0 +1,44 @@
+name: Customer link and route integrity
+on:
+  push:
+    branches: [reliability/task-2-7-customer-links]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'next.config.mjs'
+      - 'scripts/test-customer-links.mjs'
+      - '.github/workflows/customer-link-integrity-check.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Run read-only route and fragment integrity checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/customer-links" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/customer-links/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start >/tmp/customer-links.log 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/customer-links/node_modules/playwright/index.mjs" SITE_TEST_ORIGIN="http://127.0.0.1:3000" node scripts/test-customer-links.mjs
