@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Info, TreePine } from "lucide-react";
 import Link from "next/link";
+import { consultationAnchor } from "@/components/ConsultBranding";
 
 const calculatorUrl =
   "https://www.davey.com/residential-tree-services/tree-benefit-calculator/";
@@ -95,7 +96,9 @@ export default function TreeBenefitCalculatorPage() {
             For decisions involving risk, preservation, construction, real estate, or maintenance planning, request an on-site evaluation from a qualified arborist.
           </p>
           <Link
-            href="/#consultation-request"
+            href={consultationAnchor}
+            target="_blank"
+            rel="noopener noreferrer"
             data-track-event="Request Assessment Click"
             data-track-location="tree_benefit_calculator_limitations"
             className="mt-7 inline-flex items-center gap-2 font-black text-[#f6c95a] hover:text-[#ffdc70] focus-ring"
