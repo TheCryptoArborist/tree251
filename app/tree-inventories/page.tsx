@@ -152,6 +152,9 @@ export default function TreeInventoriesPage() {
               <EmailPeterButton label="Email About an Inventory" />
               <RequestConsultationButton />
             </div>
+            <p className="mt-4 max-w-3xl text-sm leading-6 text-emerald-50/80">
+              <strong className="text-white">Not sure where to begin?</strong> Email your project objective, property location, approximate site size or tree count, and any deadline. The assessment-request form is also available if you prefer a structured intake. Project scope and fees are confirmed before work begins.
+            </p>
           </div>
         </div>
       </section>
