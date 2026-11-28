@@ -385,6 +385,12 @@ export function TheArboristHomePage() {
             />
           </div>
           <ConsultationRequestForm />
+          <div className="mt-5 rounded-2xl border border-teal-300/20 bg-white/[0.04] p-4 sm:p-5">
+            <h3 className="text-base font-black text-white">Scope and fees are confirmed before a site visit.</h3>
+            <p className="mt-2 text-sm leading-6 text-emerald-50/75">
+              Share the property location, tree concerns, and any report or documentation needs in your request. Fees depend on the assignment and travel requirements; an estimate will identify the agreed services and any applicable travel charge before you authorize the visit. Written reports and other deliverables are not automatically included.
+            </p>
+          </div>
           <div className="mt-6 rounded-2xl border border-teal-300/20 bg-white/[0.05] p-4 sm:p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
