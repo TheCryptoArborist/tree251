@@ -172,7 +172,7 @@ export function TheArboristHomePage() {
       <div>
       <section className="relative isolate overflow-hidden bg-[#050b12] text-white">
         <Image
-          src="/consult-request-background.jpeg"
+          src="/consult-request-background-optimized.jpg"
           alt="Tree canopy background for independent arborist assessments"
           fill
           priority
