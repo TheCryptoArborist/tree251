@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 const siteUrl = "https://tree251.xyz";
 const siteTitle = "The Arborist | Peter Toler, ISA Certified Arborist";
 const siteDescription =
-  "Independent arborist consulting from Peter Toler, ISA Certified Arborist serving the Gulf Coast, including Mobile and Baldwin Counties. Request tree risk assessments, real estate tree due diligence, pre-purchase and pre-listing assessments, tree inventories, surveys, construction and hardscape conflict planning, utility and excavation root protection, preservation guidance, municipal consulting, HOA consulting, and second opinions before paying for tree work.";
+  "Independent ISA Certified Arborist in Mobile, Alabama, serving the Gulf Coast. Tree risk assessments, real estate consultations, inventories, and construction preservation guidance.";
 
 const socialProfileUrls = [
   "https://www.facebook.com/ptarborist",
