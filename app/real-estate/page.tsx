@@ -250,6 +250,15 @@ export default function RealEstatePage() {
         </div>
       </section>
 
+      <section aria-labelledby="real-estate-scope-heading" className="border-t border-teal-300/15 bg-[#07131b] py-9 sm:py-12">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <h2 id="real-estate-scope-heading" className="text-2xl font-black text-white">What is included in a real estate tree consultation?</h2>
+          <p className="mt-3 text-sm leading-7 text-emerald-50/80 sm:text-base">
+            The agreed scope identifies the property, trees or areas to be considered, the inspection approach, and the guidance needed for the transaction. A written risk report, contractor work specification, additional investigation, or repeat visit is included only when specifically agreed. Share the due-diligence deadline and property address in the assessment request so scheduling, fees, and any travel charge can be confirmed in advance.
+          </p>
+        </div>
+      </section>
+
       <section className="py-14 sm:py-20">
         <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
           <TreePine className="mx-auto size-10 text-[#f6c95a]" aria-hidden="true" />

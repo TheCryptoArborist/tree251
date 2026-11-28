@@ -1,0 +1,86 @@
+name: Service scope and pricing clarity
+on:
+  push:
+    branches: [content/clear-consulting-scope-pricing]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/schedule/page.tsx'
+      - 'components/FAQSection.tsx'
+      - 'components/TheArboristHomePage.tsx'
+      - 'app/real-estate/page.tsx'
+      - 'app/tree-inventories/page.tsx'
+      - '.github/workflows/service-pricing-clarity-check.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Validate pricing and scope language
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const read=(path)=>readFileSync(path,'utf8');
+          const schedule=read('app/schedule/page.tsx');
+          assert.match(schedule,/15-minute phone consultation/);
+          assert.doesNotMatch(schedule,/30-minute phone consultation/);
+          const faq=read('components/FAQSection.tsx');
+          for(const token of ['How are consulting fees determined?','Are travel charges included?','What does an initial consultation include?'])assert(faq.includes(token));
+          const home=read('components/TheArboristHomePage.tsx');
+          assert.match(home,/Scope and fees are confirmed before a site visit/);
+          assert.match(home,/ConsultationRequestForm/);
+          const real=read('app/real-estate/page.tsx');
+          assert.match(real,/real-estate-scope-heading/);
+          assert.match(real,/due-diligence deadline/);
+          const inventory=read('app/tree-inventories/page.tsx');
+          assert.match(inventory,/inventory-estimate-heading/);
+          assert.match(inventory,/the agreed proposal identifies exactly what will be delivered/);
+          for(const content of [faq,home,real,inventory])assert(!/\$\s*\d/.test(content),'Do not publish unconfirmed fixed dollar prices');
+          console.log('PASS: scoped quotes, travel, written deliverables, and accurate Calendly duration');
+          JS
+      - name: Mobile and desktop rendering checks, without scheduling or submitting
+        run: |
+          npm install --prefix "$RUNNER_TEMP/scope-browser" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/scope-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-scope.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/scope-browser/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try{
+            for(const width of [390,1365]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              for(const [url,selector] of [['/','#consultation-request'],['/real-estate','#real-estate-scope-heading'],['/tree-inventories','#inventory-estimate-heading']]){
+                const response=await page.goto('http://localhost:3000'+url,{waitUntil:'domcontentloaded'});
+                assert.equal(response?.status(),200);
+                assert((await page.locator(selector).count())>0,selector);
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow: '+url);
+                console.log('PASS '+url+' '+width+'px');
+              }
+              await page.close();
+            }
+          }finally{await browser.close();}
+          JS
