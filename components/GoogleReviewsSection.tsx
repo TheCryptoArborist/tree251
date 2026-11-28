@@ -1,4 +1,4 @@
-import { ExternalLink, Star } from "lucide-react";
+import { ExternalLink, MessageSquareText } from "lucide-react";
 import { googleBusinessProfileUrl, googleReviewUrl } from "@/components/ConsultBranding";
 
 export function GoogleReviewsSection() {
@@ -14,19 +14,18 @@ export function GoogleReviewsSection() {
             See what property owners are saying.
           </h2>
           <p className="mt-4 hidden text-base leading-7 text-emerald-50/80 sm:block">
-            Google does not provide a simple official all-reviews embed, so this section links visitors
-            directly to the public Google Business Profile and review page.
+            Read reviews at their original source on Google. Ratings and review counts can change;
+            this website does not reproduce or independently verify them.
           </p>
         </div>
         <div className="rounded-2xl border border-teal-300/20 bg-white/[0.06] p-4 shadow-[0_22px_54px_rgba(0,0,0,0.22)] backdrop-blur sm:p-6">
-          <div className="flex items-center gap-2 text-[#f6c95a]" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="size-5 fill-current" />
-            ))}
+          <div className="flex items-center gap-2 text-[#f6c95a]">
+            <MessageSquareText className="size-6" aria-hidden="true" />
+            <span className="text-xs font-black uppercase tracking-[0.12em]">Public review source</span>
           </div>
           <p className="mt-4 text-lg font-black text-white">The Arborist on Google</p>
           <p className="mt-3 text-sm leading-6 text-emerald-50/78">
-            Read current Google reviews or leave a review after working with Peter.
+            Open the public Google Business Profile to read current feedback. You can also leave a review after working with Peter.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap">
             <a
