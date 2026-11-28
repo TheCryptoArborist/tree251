@@ -140,6 +140,9 @@ export default function RealEstatePage() {
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-emerald-50/80">
+            <strong className="text-white">Before requesting an assessment:</strong> Have the property address and your inspection or closing deadline ready. The assessment button opens the request form; the phone consultation button opens scheduling. Availability, scope, and fees are confirmed separately.
+          </p>
         </div>
       </section>
 
