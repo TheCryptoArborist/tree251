@@ -1,0 +1,51 @@
+name: Homepage performance-safe changes
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/ConsultBranding.tsx'
+      - 'components/TheArboristHomePage.tsx'
+      - 'components/DesktopJotformAgent.tsx'
+      - '.github/workflows/homepage-performance-check.yml'
+  push:
+    branches: [perf/homepage-image-third-party-pass]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build, no deployment
+        run: npm run build
+      - name: Confirm image prioritization and primary contact links
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const home = readFileSync('components/TheArboristHomePage.tsx', 'utf8');
+          const brand = readFileSync('components/ConsultBranding.tsx', 'utf8');
+          const agent = readFileSync('components/DesktopJotformAgent.tsx', 'utf8');
+          assert.match(home, /src="\/consult-request-background.jpeg"[\s\S]{0,190}priority[\s\S]{0,80}quality=\{65\}/);
+          assert.match(brand, /src="\/arborist-logo-cropped.png"[\s\S]{0,190}quality=\{65\}/);
+          assert.match(brand, /jotformConsultationUrl\s*=\s*"https:\/\/form\.jotform\.com\/221198646412861"/);
+          assert.match(brand, /calendlySchedulingUrl\s*=\s*"https:\/\/calendly\.com\/petertoler\/tree-care-phone-consultation"/);
+          assert.match(agent, /window\.setTimeout\(loadAgent, 1800\)/);
+          assert.match(agent, /window\.clearTimeout\(timer\)/);
+          console.log('PASS LCP priority, responsive image quality, contact destinations and deferred assistant');
+          JS
