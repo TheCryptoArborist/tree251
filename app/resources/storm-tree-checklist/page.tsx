@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { consultationAnchor } from "@/components/ConsultBranding";
 import {
   AlertTriangle,
   ArrowRight,
@@ -89,7 +90,11 @@ export default function StormTreeChecklistPage() {
           </p>
           <div className="mt-7">
             <Link
-              href="/#consultation-request"
+              href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-event="Request Assessment Click"
+              data-track-location="storm_checklist"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-6 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
             >
               Request a Tree Assessment
@@ -235,7 +240,11 @@ export default function StormTreeChecklistPage() {
               If a tree changed after the storm, has a new defect, or is positioned where failure could affect people or property, request an assessment rather than guessing from the ground.
             </p>
             <Link
-              href="/#consultation-request"
+              href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-event="Request Assessment Click"
+              data-track-location="storm_checklist"
               className="mt-5 inline-flex items-center gap-2 font-black text-emerald-800 hover:text-emerald-950 focus-ring"
             >
               Request a post-storm tree assessment
