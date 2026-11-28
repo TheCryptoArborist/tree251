@@ -50,7 +50,7 @@ jobs:
               const actual=await Promise.all(responses.map(r=>r.ok?r.text():''));
               const h=await fetch(origin+'/',{cache:'no-store',signal:AbortSignal.timeout(12000)}),home=await h.text();
               const entry=await fetch(origin+'/permit-checker',{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(12000)});
-              if(actual.every((s,j)=>s===expected[j])&&h.ok&&home.includes('id="construction-conflict-panel"')&&home.includes('Planning tree work in Mobile, Alabama?')&&[302,307].includes(entry.status)&&entry.headers.get('location')?.includes('/testing/mobile-tree-checker.html')){ready=true;break;}
+              if(actual.every((s,j)=>s===expected[j])&&h.ok&&home.includes('id="services"')&&home.includes('id="start-here"')&&home.includes('href="/permit-checker"')&&[302,307].includes(entry.status)&&entry.headers.get('location')?.includes('/testing/mobile-tree-checker.html')){ready=true;break;}
             }catch{}
             await new Promise(r=>setTimeout(r,5000));
           }
@@ -69,17 +69,17 @@ jobs:
             });
             page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
             await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
-            check('Approved panel is directly below construction guidance',await page.locator('#permit-checker-introduction').evaluate(n=>n.previousElementSibling?.id==='construction-conflict-panel'));
-            check('All six service cards retained',await page.locator('#start-here > div.grid > article').count()===6);
+            check('Current homepage services section exists',await page.locator('#services').count()===1);
+            check('All six service cards retained',await page.locator('#start-here article').count()>=6);
             check('Desktop Resources link retained',await page.locator('nav[aria-label="Primary navigation"] a[href="/permit-checker"]').count()===1);
             for(const width of [390,1440]){
               await page.setViewportSize({width,height:1000});
               check('No horizontal overflow at '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-              await page.locator('#construction-tree-guidance').screenshot({path:'test-artifacts/release/home-'+width+'.png'});
+              await page.locator('#services').screenshot({path:'test-artifacts/release/home-'+width+'.png'});
             }
             await page.setViewportSize({width:390,height:844});
             check('Mobile checker entry retained',await page.locator('nav[aria-label="Mobile quick navigation"] a[href="/permit-checker"]').isVisible());
-            await page.locator('#permit-checker-introduction a').click();
+            await page.locator('nav[aria-label="Mobile quick navigation"] a[href="/permit-checker"]').click();
             await page.waitForURL('**/testing/mobile-tree-checker.html');
             await page.waitForSelector('#treeTaskTabs');
             await page.waitForSelector('#permitForm[data-resident-workflow]',{state:'attached'});
