@@ -1,0 +1,119 @@
+name: Mobile client journey audit (read-only)
+on:
+  push:
+    branches: [test/mobile-client-journey]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/SiteHeader.tsx'
+      - 'components/TheArboristHomePage.tsx'
+      - '.github/workflows/mobile-client-journey-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/mobile-qa" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/mobile-qa/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Test live mobile visitor paths without submitting forms or bookings
+        run: |
+          mkdir -p mobile-qa
+          PW="$RUNNER_TEMP/mobile-qa/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import { pathToFileURL } from 'node:url';
+          import { writeFile } from 'node:fs/promises';
+          const { chromium } = await import(pathToFileURL(process.env.PW).href);
+          const browser = await chromium.launch({ headless: true });
+          const output = [];
+          const base = 'https://www.tree251.xyz';
+          const jotform = 'https://form.jotform.com/221198646412861';
+          const calendly = 'https://calendly.com/petertoler/tree-care-phone-consultation';
+          try {
+            for (const [device, width, height] of [['iphone-se',375,667],['iphone',390,844],['large-phone',430,932],['small-android',320,700]]) {
+              const context = await browser.newContext({ viewport: { width,height }, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+              const page = await context.newPage();
+              const issues = [];
+              try {
+                const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
+                await page.locator('h1').first().waitFor({timeout:12000});
+                const data=await page.evaluate(() => {
+                  const sticky=document.querySelector('nav[aria-label="Mobile contact actions"]');
+                  const footer=document.querySelector('footer');
+                  const body=document.body;
+                  const ctas=[...document.querySelectorAll('a[data-track-event="Request Assessment Click"]')];
+                  const schedules=[...document.querySelectorAll('a[data-track-event="Schedule Phone Click"]')];
+                  return {
+                    horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1,
+                    stickyHeight:sticky?.getBoundingClientRect().height,
+                    stickyVisible:!!sticky && getComputedStyle(sticky).display!=='none',
+                    ctas:ctas.map(x=>({href:x.href,target:x.target,text:x.textContent?.trim()})),
+                    schedules:schedules.map(x=>({href:x.href,target:x.target})),
+                    phoneHref:sticky?.querySelector('a[href^="tel:"]')?.getAttribute('href'),
+                    heroText:document.querySelector('h1')?.textContent,
+                    footerHeight:footer?.getBoundingClientRect().height,
+                    docHeight:document.documentElement.scrollHeight,
+                  };
+                });
+                if(response?.status()!==200)issues.push('homepage-status-'+response?.status());
+                if(data.horizontalOverflow)issues.push('horizontal-overflow');
+                if(!data.stickyVisible)issues.push('mobile-contact-bar-hidden');
+                if(!data.ctas.length||data.ctas.some(x=>x.href!==jotform||x.target!=='_blank'))issues.push('assessment-link-error');
+                if(!data.schedules.length||data.schedules.some(x=>x.href!==calendly))issues.push('calendly-link-error');
+                if(data.phoneHref!=='tel:+12516223200')issues.push('phone-link-error');
+                const request=page.locator('nav[aria-label="Mobile contact actions"] a[data-track-event="Request Assessment Click"]');
+                const schedule=page.locator('nav[aria-label="Mobile contact actions"] a[data-track-event="Schedule Phone Click"]');
+                const requestBox=await request.boundingBox();
+                const scheduleBox=await schedule.boundingBox();
+                if(!requestBox||!scheduleBox||requestBox.width<44||scheduleBox.width<44)issues.push('mobile-sticky-tap-target');
+                await page.screenshot({path:'mobile-qa/'+device+'-top.png',animations:'disabled'});
+                await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+                await page.waitForTimeout(200);
+                const last=await page.evaluate(()=>{
+                  const bar=document.querySelector('nav[aria-label="Mobile contact actions"]');
+                  const foot=document.querySelector('footer');
+                  const barTop=bar?.getBoundingClientRect().top;
+                  const lastLink=foot?.querySelector('a:last-of-type');
+                  return {barTop,footerBottom:foot?.getBoundingClientRect().bottom,lastLinkBottom:lastLink?.getBoundingClientRect().bottom,scrollY,innerHeight};
+                });
+                await page.screenshot({path:'mobile-qa/'+device+'-bottom.png',animations:'disabled'});
+                output.push({device,width,height, ...data,last, issues});
+              } catch(e) { output.push({device,error:String(e)}); }
+              finally {await context.close();}
+            }
+            for (const [name,url,expected] of [['jotform',jotform,'Submit Request'],['calendly',calendly,'']]) {
+              const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              const page=await context.newPage();
+              try {
+                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+                await page.waitForTimeout(1500);
+                const body=await page.locator('body').innerText();
+                const meta=await page.evaluate(()=>({
+                  width:document.documentElement.scrollWidth,
+                  viewport:innerWidth,
+                  fields:document.querySelectorAll('input,textarea,select').length,
+                  fileInputs:document.querySelectorAll('input[type=file]').length,
+                  title:document.title
+                }));
+                await page.screenshot({path:'mobile-qa/'+name+'.png',animations:'disabled'});
+                output.push({external:name,status:response?.status(),hasExpected:expected?body.includes(expected):null,meta});
+              }catch(e){output.push({external:name,error:String(e)});}
+              finally {await context.close();}
+            }
+          } finally {await browser.close();}
+          await writeFile('mobile-qa/results.json',JSON.stringify(output,null,2));
+          console.log('MOBILE_AUDIT_RESULTS',JSON.stringify(output));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-client-journey-audit
+          path: mobile-qa/
+          retention-days: 14
