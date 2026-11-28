@@ -1,0 +1,97 @@
+name: Contextual consulting CTA regression
+on:
+  push:
+    branches: [feat/contextual-consulting-ctas]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/plant/PlantingGuide.tsx'
+      - 'app/real-estate/page.tsx'
+      - 'app/historic-trees/page.tsx'
+      - 'app/knowledge-center/page.tsx'
+      - 'app/resources/storm-tree-checklist/page.tsx'
+      - 'app/resources/tree-benefit-calculator/page.tsx'
+      - 'public/testing/mobile-tree-checker.html'
+      - '.github/workflows/contextual-consulting-cta-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Check contextual links, government separation and primary nonprofit nomination
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const paths = [
+            'app/plant/PlantingGuide.tsx',
+            'app/real-estate/page.tsx',
+            'app/resources/storm-tree-checklist/page.tsx',
+            'app/resources/tree-benefit-calculator/page.tsx',
+            'app/knowledge-center/page.tsx',
+            'app/historic-trees/page.tsx'
+          ];
+          for (const path of paths) {
+            const s=readFileSync(path,'utf8');
+            assert.match(s,/consultationAnchor/,path+' must reference central Jotform link');
+            assert.doesNotMatch(s,/href="\/#consultation-request"/,path+' must not route through homepage');
+          }
+          const permit=readFileSync('public/testing/mobile-tree-checker.html','utf8');
+          assert.match(permit,/href="https:\/\/form\.jotform\.com\/221198646412861"/);
+          assert.match(permit,/private consulting service, not a City permit application/);
+          assert.match(permit,/appropriate City of Mobile departments determine applicable requirements/);
+          const historic=readFileSync('app/historic-trees/page.tsx','utf8');
+          assert.match(historic,/href=\{nominationFormUrl\}/);
+          assert.match(historic,/href=\{consultationAnchor\}/);
+          console.log('PASS CTA links, City authority and historic nomination separation');
+          JS
+      - name: Browser smoke checks for mobile and desktop, no form submissions
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cta-browser" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/cta-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-cta-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/cta-browser/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [390,1365]) {
+              const page=await browser.newPage({viewport:{width,height:900}});
+              for(const p of ['/plant','/real-estate','/historic-trees','/knowledge-center','/resources/storm-tree-checklist','/resources/tree-benefit-calculator','/permit-checker']) {
+                const resp=await page.goto('http://127.0.0.1:3000'+p,{waitUntil:'domcontentloaded'});
+                assert(resp?.ok(),p+' failed');
+                const ctas=page.locator('a[href="https://form.jotform.com/221198646412861"]');
+                assert((await ctas.count())>0,p+' missing assessment link');
+                const items=await ctas.evaluateAll(xs=>xs.map(a=>({target:a.getAttribute('target'),rel:a.getAttribute('rel')})));
+                assert(items.every(x=>x.target==='_blank'),p+' assessment links should open in new tab');
+                assert(items.every(x=>x.rel?.includes('noopener')),p+' missing noopener');
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p+' horizontal overflow');
+                console.log('PASS '+p+' at '+width+'px with '+items.length+' assessment links');
+              }
+              await page.close();
+            }
+          } finally {await browser.close();}
+          JS
