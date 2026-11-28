@@ -1,0 +1,70 @@
+name: Contact and About route regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'next.config.mjs'
+      - 'components/TheArboristHomePage.tsx'
+      - '.github/workflows/contact-about-routes-check.yml'
+  push:
+    branches: [fix/contact-about-redirects]
+    paths:
+      - 'next.config.mjs'
+      - '.github/workflows/contact-about-routes-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify redirects, destinations and existing checker route
+        shell: bash
+        run: |
+          npm run start > /tmp/tree251-route-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const origin = 'http://localhost:3000';
+          const homepage = await (await fetch(origin)).text();
+          assert.match(homepage, /id="consultation-request"/);
+          assert.match(homepage, /id="about"/);
+          for (const [source, fragment] of [
+            ['/contact', '#consultation-request'],
+            ['/contact-us', '#consultation-request'],
+            ['/about', '#about'],
+          ]) {
+            const response = await fetch(origin + source, { redirect: 'manual' });
+            assert.equal(response.status, 308, source + ' must redirect permanently');
+            const dest = new URL(response.headers.get('location'), origin);
+            assert.equal(dest.pathname, '/');
+            assert.equal(dest.hash, fragment, source + ' target');
+            console.log('PASS ' + source + ' -> /' + fragment);
+          }
+          const checker = await fetch(origin + '/permit-checker', { redirect: 'manual' });
+          assert.equal(checker.status, 307);
+          assert.equal(new URL(checker.headers.get('location'), origin).pathname, '/testing/mobile-tree-checker.html');
+          console.log('PASS /permit-checker remains unchanged');
+          JS
