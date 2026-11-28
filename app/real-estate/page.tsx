@@ -153,7 +153,7 @@ export default function RealEstatePage() {
                 <p className="mt-4 text-xs font-black uppercase tracking-[0.15em] text-[#f6c95a]">{eyebrow}</p>
                 <h3 className="mt-2 text-xl font-black text-white">{title}</h3>
                 <p className="mt-3 text-sm leading-6 text-emerald-50/78">{text}</p>
-                <a href={consultationAnchor} className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[#f6c95a] hover:text-[#ffdc70] focus-ring">Request guidance <ArrowRight className="size-4" /></a>
+                <a href={consultationAnchor} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[#f6c95a] hover:text-[#ffdc70] focus-ring">Request guidance <ArrowRight className="size-4" /></a>
               </article>
             ))}
           </div>
@@ -262,6 +262,8 @@ export default function RealEstatePage() {
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="real_estate_closing_cta"
               className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#f6c95a] px-6 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
@@ -270,6 +272,8 @@ export default function RealEstatePage() {
             </a>
             <a
               href={phoneConsultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Schedule Phone Click"
               data-track-location="real_estate_closing_cta"
               className="inline-flex min-h-12 items-center justify-center rounded-full border border-teal-300/30 bg-white/[0.05] px-6 py-3 text-sm font-black uppercase tracking-[0.04em] text-white transition hover:border-[#f6c95a]/70 hover:bg-white/[0.09] focus-ring"
