@@ -75,8 +75,8 @@ jobs:
                 bodyPadding:getComputedStyle(document.body).paddingBottom,
                 documentHeight:document.documentElement.scrollHeight
               }));
-              console.log('Footer clearance',width,{overlayY:overlay?.y,footerBottom:footer?.bottom,...geometry});
-              assert(overlay && footer && footer.bottom<=overlay.y+2,'Footer covered by mobile bar at '+width);
+              console.log('Footer clearance',width,{overlayY:overlay?.y,footerBottom:footer ? footer.y+footer.height : null,...geometry});
+              assert(overlay && footer && footer.y+footer.height<=overlay.y+2,'Footer covered by mobile bar at '+width);
               await page.close();
               console.log('PASS mobile navigation, accessible labels, touch targets, footer clearance: '+width+'px');
             }
