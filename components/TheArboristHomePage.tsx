@@ -168,7 +168,7 @@ function CheckList({ items }: { items: readonly string[] }) {
 export function TheArboristHomePage() {
   return (
     <div className="bg-[#050b12] text-stone-900">
-      <main>
+      <div>
       <div>
       <section className="relative isolate overflow-hidden bg-[#050b12] text-white">
         <Image
@@ -406,7 +406,7 @@ export function TheArboristHomePage() {
         </div>
       </section>
       </div>
-      </main>
+      </div>
 
       <footer className="border-t border-teal-300/15 bg-[#030806] px-4 py-10 text-sm text-emerald-50/75 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">

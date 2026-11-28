@@ -161,8 +161,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         <AnalyticsEventsBridge />
+        <a href="#main-content" className="skip-to-content">Skip to main content</a>
         <SiteHeader />
-        <main>{children}</main>
+        <main id="main-content" tabIndex={-1}>{children}</main>
         <a
           href="#"
           aria-label="Back to top"

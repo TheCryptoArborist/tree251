@@ -79,7 +79,7 @@ export function FAQSection() {
               key={faq.question}
               className="group rounded-2xl border border-teal-300/20 bg-white/[0.06] p-4 shadow-[0_18px_42px_rgba(0,0,0,0.16)] transition hover:border-[#f6c95a]/45 hover:bg-white/[0.08] open:border-[#f6c95a]/45 open:bg-white/[0.08] sm:p-5"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-black text-white [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-black text-white focus-ring [&::-webkit-details-marker]:hidden">
                 <span>{faq.question}</span>
                 <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[#f6c95a]/45 text-[#f6c95a] transition group-open:rotate-45">
                   +

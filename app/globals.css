@@ -116,3 +116,25 @@ textarea {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Keyboard skip link: offscreen until focused, above the sticky header. */
+.skip-to-content {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border: 2px solid #f6c95a;
+  border-radius: 0.75rem;
+  background: #07131b;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid #f6c95a;
+  outline-offset: 3px;
+}
