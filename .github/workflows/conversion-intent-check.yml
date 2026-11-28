@@ -1,0 +1,82 @@
+name: Conversion intent and privacy regression
+on:
+  push:
+    branches: [analytics/privacy-safe-conversion-events]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/AnalyticsEventsBridge.tsx'
+      - 'docs/conversion-events.md'
+      - '.github/workflows/conversion-intent-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Browser test for safe event names and properties, with no form submissions
+        run: |
+          npm install --prefix "$RUNNER_TEMP/conversion-qa" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/conversion-qa/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-conversions.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/conversion-qa/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [390,1365]){
+              const context=await browser.newContext({viewport:{width,height:844}});
+              await context.addInitScript(() => {
+                window.__captured=[];
+                window.plausible=(name,options)=>window.__captured.push({name,props:options?.props});
+                document.addEventListener('click',e=>{
+                  const a=e.target.closest?.('a[href]');
+                  if(a)e.preventDefault();
+                },true);
+              });
+              const page=await context.newPage();
+              await page.goto('http://localhost:3000/?customer_email=do-not-send',{waitUntil:'domcontentloaded'});
+              const assessment=page.locator('a[data-track-event="Start Assessment Form Click"]').first();
+              await assessment.click();
+              await page.locator('nav[aria-label="Mobile contact actions"] a[href^="tel:"]').evaluate(a=>a.click());
+              await page.locator('nav[aria-label="Mobile contact actions"] a[href^="https://calendly.com/"]').evaluate(a=>a.click());
+              const logged=await page.evaluate(()=>window.__captured);
+              for(const name of ['Assessment Intent','Phone Call Intent','Phone Consultation Intent'])assert(logged.some(e=>e.name===name),name+' not captured');
+              for(const {name,props} of logged){
+                assert(!JSON.stringify(props).includes('do-not-send'),'Query leakage on '+name);
+                assert(Object.keys(props).every(k=>['page','placement','destination','section'].includes(k)),'Unexpected property '+name);
+              }
+              const n=logged.filter(e=>e.name==='Assessment Intent');
+              assert.equal(n.length,1,'One assessment click must create one event');
+              console.log('PASS '+width+'px conversion intent and PII-safe properties');
+              await page.goto('http://localhost:3000/real-estate?email=private@example.com',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.__captured?.some(e=>e.name==='Service Page View' && e.props.page==='/real-estate'),{timeout:12000});
+              const pageViews=await page.evaluate(()=>window.__captured.filter(e=>e.name==='Service Page View'));
+              assert(pageViews.some(x=>x.props.page==='/real-estate'));
+              assert(!JSON.stringify(pageViews).includes('private@example.com'));
+              console.log('PASS service page engagement without URL query');
+              await context.close();
+            }
+          }finally{await browser.close();}
+          JS
