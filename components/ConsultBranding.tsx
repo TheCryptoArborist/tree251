@@ -73,6 +73,7 @@ export function ArboristLogo({
           height={56}
           className="h-full w-full object-contain"
           quality={65}
+          loading="eager"
           sizes="56px"
         />
       </span>
