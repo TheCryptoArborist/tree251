@@ -1,0 +1,78 @@
+name: Task 3.4 mobile consultation access
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/SiteHeader.tsx'
+      - 'app/globals.css'
+      - '.github/workflows/mobile-consultation-access.yml'
+  push:
+    branches: [ux/task-3-4-mobile-consultation-access]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Confirm mobile controls and footer clearance without triggering consultation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mobile-qa" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/mobile-qa/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-mobile-qa.log 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/mobile-qa/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium }=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [320,390,768]){
+              const page=await browser.newPage({viewport:{width,height:740}});
+              await page.goto('http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
+              const bar=page.getByRole('navigation',{name:'Mobile contact actions'});
+              assert(await bar.isVisible(),'Mobile action bar hidden: '+width);
+              const links=bar.locator('a');
+              assert.equal(await links.count(),3,'Mobile contact action count');
+              assert.match(await links.nth(0).getAttribute('href'),/^tel:/);
+              assert.match(await links.nth(1).getAttribute('href'),/^https:\/\/calendly\.com\//);
+              assert.match(await links.nth(2).getAttribute('href'),/^https:\/\/form\.jotform\.com\//);
+              for(const link of await links.all()){
+                assert((await link.getAttribute('aria-label'))?.length>12,'Mobile action name missing');
+                const b=await link.boundingBox();
+                assert(b && b.width>=44 && b.height>=44,'Mobile touch target too small');
+              }
+              const quick=page.getByRole('navigation',{name:/Mobile quick navigation/});
+              assert(await quick.getByRole('link',{name:'Inventories'}).count()===1,'Missing inventory navigation');
+              await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+              await page.waitForTimeout(200);
+              const overlay=await bar.boundingBox();
+              const footer=await page.locator('footer').last().boundingBox();
+              assert(overlay && footer && footer.bottom<=overlay.y+2,'Footer covered by mobile bar at '+width);
+              await page.close();
+              console.log('PASS mobile navigation, accessible labels, touch targets, footer clearance: '+width+'px');
+            }
+            const desktop=await browser.newPage({viewport:{width:1280,height:800}});
+            await desktop.goto('http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
+            assert(!(await desktop.getByRole('navigation',{name:'Mobile contact actions'}).isVisible()),'Mobile action bar visible on desktop');
+            await desktop.close();
+          }finally{await browser.close();}
+          JS
