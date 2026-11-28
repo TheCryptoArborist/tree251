@@ -45,7 +45,7 @@ export const phoneConsultationAnchor = calendlySchedulingUrl;
 export const scheduleCallAnchor = calendlySchedulingUrl;
 export const schedulePagePath = "/schedule";
 export const reportVerificationPath = "/verify";
-export const treeBenefitsAnchor = "/#tree-benefits";
+export const treeBenefitsAnchor = "/#consultation-request";
 
 export const professionalServiceLines = [
   "Tree Risk Assessments",
