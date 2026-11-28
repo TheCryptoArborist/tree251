@@ -117,3 +117,63 @@ jobs:
           name: mobile-client-journey-audit
           path: mobile-qa/
           retention-days: 14
+  verify-fixes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Test header logo and unobstructed mobile controls on locally built app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mobile-fix" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/mobile-fix/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-mobile-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:3000/ >/dev/null && break
+            sleep 2
+          done
+          PW="$RUNNER_TEMP/mobile-fix/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium } = await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for (const width of [320,375,390,430,768,1280]) {
+              const context=await browser.newContext({viewport:{width,height:800},isMobile:width<1024,hasTouch:width<1024});
+              const page=await context.newPage();
+              await page.goto('http://localhost:3000/',{waitUntil:'domcontentloaded'});
+              const logo=page.getByAltText('The Arborist logo').first();
+              assert.equal(await logo.getAttribute('loading'),'eager');
+              await logo.evaluate(img => img.decode());
+              assert((await logo.evaluate(img=>img.naturalWidth))>0);
+              const backToTop=page.getByRole('link',{name:'Back to top'});
+              if(width<640)assert.equal(await backToTop.isVisible(),false);
+              else assert.equal(await backToTop.isVisible(),true);
+              const nav=page.getByRole('navigation',{name:'Mobile contact actions'});
+              if(width<1024){
+                assert(await nav.isVisible());
+                assert.equal(await nav.locator('a').count(),3);
+                const request=nav.locator('a[data-track-event="Request Assessment Click"]');
+                assert.equal(await request.getAttribute('href'),'https://form.jotform.com/221198646412861');
+                assert.equal(await nav.locator('a[data-track-event="Schedule Phone Click"]').getAttribute('href'),'https://calendly.com/petertoler/tree-care-phone-consultation');
+                assert.equal(await nav.locator('a[href^="tel:"]').getAttribute('href'),'tel:+12516223200');
+              }
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              console.log('PASS mobile render and links at '+width+'px');
+              await context.close();
+            }
+          } finally {await browser.close();}
+          JS
