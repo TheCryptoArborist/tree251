@@ -1,12 +1,13 @@
 name: Conversion intent and privacy regression
 on:
   push:
-    branches: [analytics/privacy-safe-conversion-events]
+    branches: [analytics/privacy-safe-conversion-events, analytics/task-3-1-reporting-readiness]
   pull_request:
     branches: [main]
     paths:
       - 'components/AnalyticsEventsBridge.tsx'
       - 'docs/conversion-events.md'
+      - 'docs/conversion-reporting-readiness.md'
       - '.github/workflows/conversion-intent-check.yml'
 permissions:
   contents: read
