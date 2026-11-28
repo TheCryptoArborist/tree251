@@ -423,11 +423,18 @@ export function TheArboristHomePage() {
           <div>
             <p className="font-black uppercase tracking-[0.14em] text-[#f6c95a]">Services</p>
             <ul className="mt-4 space-y-2">
-              <li>Tree risk assessments</li>
-              <li>Tree inventories and surveys</li>
-              <li>Construction planning</li>
-              <li>Tree preservation guidance</li>
-              <li>Municipal and HOA consulting</li>
+              <li><Link href="/#services" className="hover:text-white focus-ring">Tree assessments and second opinions</Link></li>
+              <li><Link href="/tree-inventories" className="hover:text-white focus-ring">Tree inventories and surveys</Link></li>
+              <li><Link href="/#services" className="hover:text-white focus-ring">Construction and preservation</Link></li>
+              <li><Link href="/real-estate" className="hover:text-white focus-ring">Real estate tree consulting</Link></li>
+            </ul>
+            <p className="mt-6 font-black uppercase tracking-[0.14em] text-[#f6c95a]">Resources</p>
+            <ul className="mt-3 space-y-2">
+              <li><Link href="/plant" className="hover:text-white focus-ring">Planting &amp; Care</Link></li>
+              <li><Link href="/permit-checker" className="hover:text-white focus-ring">Permit Checker</Link></li>
+              <li><Link href="/knowledge-center" className="hover:text-white focus-ring">Tree Codes</Link></li>
+              <li><Link href="/historic-trees" className="hover:text-white focus-ring">Historic Trees</Link></li>
+              <li><Link href="/#google-reviews" className="hover:text-white focus-ring">Reviews</Link></li>
             </ul>
           </div>
           <div>
