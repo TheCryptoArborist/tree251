@@ -91,6 +91,8 @@ export function DecisionGuidesSection() {
             </ul>
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="storm_decision_guide"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
@@ -121,6 +123,8 @@ export function DecisionGuidesSection() {
             </ul>
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="inventory_decision_guide"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
@@ -151,6 +155,8 @@ export function DecisionGuidesSection() {
             </ul>
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="utility_excavation_decision_guide"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"
@@ -181,6 +187,8 @@ export function DecisionGuidesSection() {
             </ul>
             <a
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="construction_decision_guide"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-5 py-3 text-sm font-black uppercase tracking-[0.04em] text-[#06110d] transition hover:bg-[#ffdc70] focus-ring"

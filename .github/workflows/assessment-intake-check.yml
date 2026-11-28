@@ -1,0 +1,123 @@
+name: Assessment intake PR validation
+on:
+  push:
+    branches:
+      - fix/direct-jotform-assessment-intake
+    paths:
+      - 'components/ConsultBranding.tsx'
+      - 'components/ConsultationRequestForm.tsx'
+      - 'components/SiteHeader.tsx'
+      - 'components/TheArboristHomePage.tsx'
+      - '.github/workflows/assessment-intake-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/ConsultBranding.tsx'
+      - 'components/ConsultationRequestForm.tsx'
+      - 'components/SiteHeader.tsx'
+      - 'components/TheArboristHomePage.tsx'
+      - '.github/workflows/assessment-intake-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build (no deploy)
+        run: npm run build
+      - name: Verify Jotform intake wiring and Calendly separation
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const branding = readFileSync('components/ConsultBranding.tsx', 'utf8');
+          const form = readFileSync('components/ConsultationRequestForm.tsx', 'utf8');
+          const header = readFileSync('components/SiteHeader.tsx', 'utf8');
+          const home = readFileSync('components/TheArboristHomePage.tsx', 'utf8');
+          assert.match(branding, /jotformConsultationUrl\s*=\s*"https:\/\/form\.jotform\.com\/221198646412861"/);
+          assert.match(branding, /consultationAnchor\s*=\s*jotformConsultationUrl/);
+          assert.match(branding, /calendlySchedulingUrl\s*=\s*"https:\/\/calendly\.com\/petertoler\/tree-care-phone-consultation"/);
+          assert.match(form, /href=\{jotformConsultationUrl\}/);
+          assert.doesNotMatch(form, /<iframe|showForm|setShowForm/);
+          assert.match(header, /href=\{consultationAnchor\}/);
+          assert.match(header, /data-track-location="mobile_sticky_bar"/);
+          assert.match(home, /href:\s*consultationAnchor/);
+          assert.match(home, /href=\{calendlySchedulingUrl\}/);
+          console.log('Assessment Jotform and separate Calendly CTA wiring checks passed.');
+          JS
+      - name: Browser smoke test at phone and desktop widths (no external submissions)
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/intake-browser" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/intake-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start > /tmp/tree251-intake-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/ >/dev/null
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/intake-browser/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { pathToFileURL } from 'node:url';
+          const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_ENTRY).href);
+          const browser = await chromium.launch({ headless: true });
+          const jotform = 'https://form.jotform.com/221198646412861';
+          const calendly = 'https://calendly.com/petertoler/tree-care-phone-consultation';
+          try {
+            for (const width of [390, 1280]) {
+              const page = await browser.newPage({ viewport: { width, height: 850 } });
+              await page.route('**/*', route => {
+                if (new URL(route.request().url()).origin !== 'http://localhost:3000') return route.abort();
+                return route.continue();
+              });
+              await page.goto('http://localhost:3000/', { waitUntil: 'domcontentloaded' });
+              const assessment = page.locator('a[data-track-event="Request Assessment Click"]');
+              assert((await assessment.count()) > 0, 'Missing primary assessment CTAs');
+              for (const a of await assessment.all()) {
+                const href = await a.getAttribute('href');
+                const target = await a.getAttribute('target');
+                console.log('Assessment CTA:', await a.getAttribute('data-track-location'), href, target);
+                assert.equal(href, jotform);
+                assert.equal(target, '_blank', 'Assessment CTA must open full screen: ' + (await a.getAttribute('data-track-location')));
+              }
+              const start = page.getByRole('link', { name: /Start Assessment Request/i });
+              assert.equal(await start.getAttribute('href'), jotform);
+              assert.equal(await page.locator('iframe[src*="jotform"]').count(), 0);
+              for (const a of await page.locator('a[data-track-event="Service Situation Click"]').all()) {
+                if ((await a.getAttribute('href')) === jotform) assert.equal(await a.getAttribute('target'), '_blank');
+              }
+              const booking = page.locator('a[href="' + calendly + '"]');
+              assert((await booking.count()) > 0, 'Calendly booking CTA missing');
+              if (width === 390) {
+                const sticky = page.locator('nav[aria-label="Mobile contact actions"] a[data-track-event="Request Assessment Click"]');
+                assert.equal(await sticky.getAttribute('href'), jotform);
+                assert.equal(await sticky.getAttribute('target'), '_blank');
+              }
+              console.log('PASS intake and scheduling DOM checks at ' + width + 'px');
+              await page.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          JS

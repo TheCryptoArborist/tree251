@@ -64,6 +64,8 @@ export function WhatYouReceiveSection() {
             </details>
             <Link
               href={consultationAnchor}
+              target="_blank"
+              rel="noopener noreferrer"
               data-track-event="Request Assessment Click"
               data-track-location="construction_conflict_section"
               className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-900/25 bg-emerald-950 px-4 py-2.5 text-sm font-black text-white transition hover:bg-emerald-900 focus-ring"

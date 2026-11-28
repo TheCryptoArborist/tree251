@@ -39,12 +39,13 @@ export const socialLinks = [
   { label: "Google", href: googleBusinessProfileUrl }
 ] as const;
 
-export const consultationAnchor = "/#consultation-request";
+// Existing assessment CTA destinations use this alias; Jotform is the sole live intake system.
+export const consultationAnchor = jotformConsultationUrl;
 export const phoneConsultationAnchor = calendlySchedulingUrl;
 export const scheduleCallAnchor = calendlySchedulingUrl;
 export const schedulePagePath = "/schedule";
 export const reportVerificationPath = "/verify";
-export const treeBenefitsAnchor = consultationAnchor;
+export const treeBenefitsAnchor = "/#consultation-request";
 
 export const professionalServiceLines = [
   "Tree Risk Assessments",
@@ -97,6 +98,8 @@ export function RequestConsultationButton({
   return (
     <a
       href={href}
+      target={href.startsWith("http") ? "_blank" : undefined}
+      rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
       data-track-event="Request Assessment Click"
       data-track-location="site_cta"
       className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f6c95a] px-6 py-3 text-center text-sm font-black uppercase tracking-[0.04em] text-[#06110d] shadow-[0_18px_38px_rgba(246,201,90,0.2)] transition hover:bg-[#ffdc70] focus-ring sm:w-auto ${className}`}

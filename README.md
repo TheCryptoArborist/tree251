@@ -27,33 +27,27 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-## Supabase
+## Assessment Intake (Jotform)
 
-The assessment form stores requests in `consultation_requests` from a server action. Report lookup
-reads public-safe verification records from `consultation_reports`.
+Jotform is the only live consultation intake system:
 
-Required Netlify variables:
+- https://form.jotform.com/221198646412861
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+All primary assessment CTAs open this existing Jotform directly in a new browser tab.
+The form owns submission questions, uploads, notifications, and confirmation. Do not
+introduce a second intake system or change the Jotform configuration as part of CTA work.
 
-Legacy fallback:
-
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-
-Optional server-only variables:
-
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-The request form can submit with the anon key through row-level security. Keep
-`SUPABASE_SERVICE_ROLE_KEY` server-side only. Do not expose it with a `NEXT_PUBLIC_` prefix.
+A legacy Supabase consultation form was never used for production intake. Supabase
+may still support separate site features; do not delete infrastructure or data
+without a separate dependency review.
 
 ## Calendly
 
-Phone consultation scheduling uses Peter Toler's active Calendly event type:
+Phone consultation scheduling uses the active 15-minute Calendly event type:
 
-- `NEXT_PUBLIC_CALENDLY_URL=https://calendly.com/pbtau63/30min`
+- `https://calendly.com/petertoler/tree-care-phone-consultation`
+
+The site currently takes its Calendly URL from `components/ConsultBranding.tsx`.
 
 ## Current Homepage Focus
 
