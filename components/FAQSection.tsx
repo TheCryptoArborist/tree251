@@ -35,6 +35,21 @@ const faqs = [
       "Yes. Independent guidance can help you compare quotes, ask better questions, separate urgent work from optional work, and avoid paying for unnecessary or poorly prioritized tree work."
   },
   {
+    question: "How are consulting fees determined?",
+    answer:
+      "The fee depends on the location, number and size of trees, site access, assignment complexity, and whether written documentation or follow-up work is requested. Explain the situation through the assessment form so the scope and applicable fee can be confirmed before an on-site visit."
+  },
+  {
+    question: "Are travel charges included?",
+    answer:
+      "Travel requirements can affect pricing for properties outside the immediate Mobile service area. Provide the property address when requesting service; any applicable travel charge will be identified with the estimate before you authorize the visit."
+  },
+  {
+    question: "What does an initial consultation include?",
+    answer:
+      "A field consultation focuses on the agreed tree concern and practical next steps. Formal tree risk assessment reports, inventories, maps, plans, contractor specifications, and additional visits are separate deliverables unless explicitly included in the confirmed scope. A 15-minute phone scheduling option is also available to discuss the situation first."
+  },
+  {
     question: "Do you provide written reports?",
     answer:
       "When appropriate, written notes, summaries, recommendations, or reports can be discussed based on the property, purpose, and level of documentation needed."
