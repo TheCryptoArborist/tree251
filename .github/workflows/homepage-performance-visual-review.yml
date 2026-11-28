@@ -32,8 +32,10 @@ jobs:
           TOOLS_DIR="$RUNNER_TEMP/visual-tools/node_modules" node --input-type=module <<'JS'
           import { mkdir, writeFile, stat } from 'node:fs/promises';
           import { pathToFileURL } from 'node:url';
+          import { createRequire } from 'node:module';
           import path from 'node:path';
-          const sharp = (await import(pathToFileURL(path.join(process.env.TOOLS_DIR, 'sharp/lib/index.js')).href)).default;
+          const requireFromTools = createRequire(path.join(process.env.TOOLS_DIR, 'package.json'));
+          const sharp = requireFromTools('sharp');
           const { chromium } = await import(pathToFileURL(path.join(process.env.TOOLS_DIR, 'playwright/index.mjs')).href);
           const root = 'performance-review';
           await mkdir(root, { recursive: true });
