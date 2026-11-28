@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   TreePine
 } from "lucide-react";
-import { EmailPeterButton, inventoryMailto, RequestConsultationButton } from "@/components/ConsultBranding";
+import { EmailPeterButton, inventoryMailto, isaCredentialUrl, RequestConsultationButton } from "@/components/ConsultBranding";
 
 export const metadata: Metadata = {
   title: "Tree Inventories & Surveys in Mobile and Baldwin Counties",
@@ -152,6 +152,9 @@ export default function TreeInventoriesPage() {
               <EmailPeterButton label="Email About an Inventory" />
               <RequestConsultationButton />
             </div>
+            <a href={isaCredentialUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#f6c95a] underline underline-offset-4 hover:text-white focus-ring">
+              Verify ISA Certified Arborist credentials
+            </a>
             <p className="mt-4 max-w-3xl text-sm leading-6 text-emerald-50/80">
               <strong className="text-white">Not sure where to begin?</strong> Email your project objective, property location, approximate site size or tree count, and any deadline. The assessment-request form is also available if you prefer a structured intake. Project scope and fees are confirmed before work begins.
             </p>
