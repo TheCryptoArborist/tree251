@@ -1,0 +1,56 @@
+name: Tree inventory main landmark regression
+on:
+  push:
+    branches: [fix/inventory-single-main-landmark]
+  pull_request:
+    branches: [main]
+    paths:
+      - app/tree-inventories/page.tsx
+      - .github/workflows/inventory-single-main-check.yml
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Confirm only one main landmark on inventory and home pages
+        run: |
+          npm install --prefix "$RUNNER_TEMP/landmark-browser" --no-save --package-lock=false playwright
+          "$RUNNER_TEMP/landmark-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run start >/tmp/inventory-landmarks.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do curl -fsS http://localhost:3000/ >/dev/null && break; sleep 2; done
+          PW="$RUNNER_TEMP/landmark-browser/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const {chromium}=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try{
+            for(const width of [390,1365]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              for(const route of ['/','/tree-inventories','/real-estate']){
+                const response=await page.goto('http://localhost:3000'+route,{waitUntil:'domcontentloaded'});
+                assert.equal(response?.status(),200,route);
+                assert.equal(await page.locator('main').count(),1,'one main on '+route);
+                assert.equal(await page.locator('main#main-content').count(),1,'shared root main on '+route);
+                console.log('PASS '+route+' at '+width+'px one main landmark');
+              }
+              await page.close();
+            }
+          }finally{await browser.close();}
+          JS

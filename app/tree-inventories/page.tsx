@@ -135,7 +135,7 @@ function Checklist({ items }: { items: readonly string[] }) {
 
 export default function TreeInventoriesPage() {
   return (
-    <main className="min-h-screen bg-stone-50 text-stone-900">
+    <div className="min-h-screen bg-stone-50 text-stone-900">
       <section className="bg-[#050b12] px-4 py-12 text-white sm:px-6 sm:py-16 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-black text-[#f6c95a] hover:text-[#ffdc70] focus-ring">
@@ -293,6 +293,6 @@ export default function TreeInventoriesPage() {
           </a>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
