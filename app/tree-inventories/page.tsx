@@ -15,9 +15,22 @@ import {
 import { EmailPeterButton, inventoryMailto, RequestConsultationButton } from "@/components/ConsultBranding";
 
 export const metadata: Metadata = {
-  title: "Tree Inventories for Planning, Permitting, Development & Disaster Preparedness | The Arborist",
+  title: "Tree Inventories & Surveys in Mobile and Baldwin Counties",
   description:
-    "Professional GIS-based tree inventories for municipalities, HOAs, commercial properties, engineers, design teams, development projects, permitting support, urban forest management, and municipal disaster preparedness across the Gulf Coast."
+    "Independent tree inventories and surveys for development, permitting, HOAs, municipalities, and property management in Mobile, Baldwin County, and the Gulf Coast.",
+  alternates: { canonical: "/tree-inventories" },
+  openGraph: {
+    title: "Tree Inventories & Surveys | The Arborist",
+    description:
+      "Tree inventories and surveys for development, permitting, property management, and municipal planning across Alabama's Gulf Coast.",
+    url: "/tree-inventories",
+    type: "website"
+  },
+  twitter: {
+    card: "summary",
+    title: "Tree Inventories & Surveys | The Arborist",
+    description: "Independent tree inventory and survey consulting across Mobile and Baldwin Counties."
+  }
 };
 
 const inventoryTypes = [
