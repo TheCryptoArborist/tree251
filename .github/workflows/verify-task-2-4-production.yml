@@ -1,0 +1,60 @@
+name: Verify Task 2.4 live conversion intents
+on:
+  push:
+    branches: [verify/task-2-4-production]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/verify-live" --no-save --package-lock=false playwright
+      - run: "$RUNNER_TEMP/verify-live/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Read-only production event verification using mock receiver
+        run: |
+          PW="$RUNNER_TEMP/verify-live/node_modules/playwright/index.mjs" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const {chromium}=await import(pathToFileURL(process.env.PW).href);
+          const browser=await chromium.launch({headless:true});
+          try {
+            for(const width of [390,1365]){
+              const context=await browser.newContext({viewport:{width,height:900}});
+              await context.addInitScript(()=>{
+                window.__events=[];
+                window.plausible=(name,{props}={})=>window.__events.push({name,props});
+                document.addEventListener('click',e=>{
+                  const a=e.target.closest?.('a[href]');
+                  if(a)e.preventDefault();
+                },true);
+              });
+              const page=await context.newPage();
+              const response=await page.goto('https://www.tree251.xyz/?email=privacy-test@example.com',{waitUntil:'domcontentloaded',timeout:30000});
+              assert.equal(response?.status(),200);
+              await page.locator('a[data-track-event="Start Assessment Form Click"]').first().click();
+              await page.locator('nav[aria-label="Mobile contact actions"] a[href^="tel:"]').evaluate(a=>a.click());
+              await page.locator('nav[aria-label="Mobile contact actions"] a[href^="https://calendly.com/"]').evaluate(a=>a.click());
+              await page.waitForFunction(()=>['Assessment Intent','Phone Call Intent','Phone Consultation Intent'].every(name=>window.__events?.some(e=>e.name===name)));
+              const events=await page.evaluate(()=>window.__events);
+              assert.equal(events.filter(e=>e.name==='Assessment Intent').length,1);
+              for(const e of events){
+                assert(Object.keys(e.props??{}).every(k=>['page','placement','destination','section'].includes(k)),'unsafe analytics parameter');
+                assert(!JSON.stringify(e).includes('privacy-test@example.com'),'email leakage');
+              }
+              console.log('PASS live '+width+'px assessment/phone/Calendly intent and sanitized metadata');
+              await page.goto('https://www.tree251.xyz/real-estate?email=private@example.com',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.__events?.some(e=>e.name==='Service Page View'&&e.props.page==='/real-estate'),null,{timeout:15000});
+              const views=await page.evaluate(()=>window.__events.filter(e=>e.name==='Service Page View'));
+              assert(!JSON.stringify(views).includes('private@example.com'));
+              console.log('PASS live '+width+'px service-page view without query leakage');
+              await context.close();
+            }
+          }finally{await browser.close();}
+          JS
