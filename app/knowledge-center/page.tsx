@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { consultationAnchor } from "@/components/ConsultBranding";
 import { ArrowRight, BookOpen, ExternalLink, Landmark, MapPin, Scale, TreePine } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -195,6 +196,14 @@ export default function KnowledgeCenterPage() {
           </p>
         </div>
       </section>
+      <aside aria-label="Independent tree consulting" className="border-t border-teal-300/15 bg-[#050b12] py-8 sm:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="text-sm leading-7 text-emerald-50/80">
+            <strong className="text-white">Planning work around existing trees?</strong> For project-specific tree preservation, construction impact, or documentation needs, independent arborist guidance is available. Permit decisions remain with the appropriate government agency.
+            {" "}<a href={consultationAnchor} target="_blank" rel="noopener noreferrer" data-track-event="Request Assessment Click" data-track-location="knowledge_center_context" className="inline-flex min-h-11 items-center gap-1 font-black text-[#f6c95a] underline underline-offset-4 hover:text-[#ffdc70] focus-ring">Discuss your project <ArrowRight className="size-4" aria-hidden="true" /></a>
+          </p>
+        </div>
+      </aside>
     </div>
   );
 }
