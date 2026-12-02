@@ -22,7 +22,7 @@ export default function MobileAzaleaTrailPage() {
       </section>
       <section id="explore-trails" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6 lg:px-8">
         <h2 className="text-3xl font-black">Explore the three trails</h2>
-        <p className="mt-3 max-w-3xl leading-7 text-emerald-50/80">Choose a trail to see its historic street sequence, selected landmarks and original map. The interactive map shows landmark locations, not a reconstructed driving route.</p>
+        <p className="mt-3 max-w-3xl leading-7 text-emerald-50/80">Choose a trail to see its historic street sequence, selected landmarks and original map. The interactive map shows landmark locations. Trail Three also supports a browser-local research GeoJSON overlay; it is not a navigable driving route.</p>
         <AzaleaTrailExplorer />
         <p className="mt-5 rounded-xl border border-pink-300/30 bg-white/[0.05] p-4 text-sm leading-6 text-emerald-50/85">Historical reference only: the source maps date to 2008 and 2020. Pink pavement markings, street connections, access, traffic restrictions and landscape conditions have not been field verified. Obey current signs, stay on public roads, and obtain permission before entering private property. Do not use this guide as turn-by-turn navigation.</p>
       </section>
@@ -60,7 +60,7 @@ export default function MobileAzaleaTrailPage() {
               ["Mobile Bay Magazine · Azalea Trail, 1951", "https://mobilebaymag.com/azalea-trail-1951/"]
             ].map(([label, href]) => <li key={href}><a href={href} className="inline-block min-h-11 py-2 font-bold text-pink-300 underline underline-offset-4 focus-ring" target="_blank" rel="noreferrer">{label} (opens in a new tab)</a></li>)}
           </ul>
-          <p className="mt-6 max-w-3xl text-sm leading-6 text-emerald-50/75">An independent educational project of The Arborist, not an official City of Mobile or Keep Mobile Beautiful publication. Original documents are linked to their publishers rather than republished. Route digitization and field verification remain future work.</p>
+          <p className="mt-6 max-w-3xl text-sm leading-6 text-emerald-50/75">An independent educational project of The Arborist, not an official City of Mobile or Keep Mobile Beautiful publication. Original documents are linked to their publishers rather than republished. Trail Three has a draft geographic reconstruction for local research review. Other route digitization, public geometry reuse review and field verification remain outstanding.</p>
         </div>
       </section>
     </div>
