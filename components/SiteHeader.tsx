@@ -29,6 +29,7 @@ const desktopNavItems = [
 const resourceNavItems = [
   { href: "/plant", label: "Tree Planting & Care", external: false },
   { href: "/historic-trees", label: "Historic Trees", external: false },
+  { href: "/mobile-azalea-trail", label: "Mobile Azalea Trail", external: false },
   { href: "/resources/storm-tree-checklist", label: "Storm Tree Checklist", external: false },
   { href: "/knowledge-center", label: "Tree Codes", external: false },
   { href: "/resources/tree-benefit-calculator", label: "Tree Benefit Calculator", external: false }
