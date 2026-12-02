@@ -99,6 +99,13 @@ const resources = [
     external: false
   },
   {
+    title: "Mobile Azalea Trail",
+    text: "Explore the historic pink-line driving tours, original maps, landmarks, and Mobile’s horticultural heritage.",
+    href: "/mobile-azalea-trail",
+    icon: TreePine,
+    external: false
+  },
+  {
     title: "Storm Tree Checklist",
     text: "A practical before-and-after checklist for hurricanes, tornadoes, severe thunderstorms, high winds, and saturated soils.",
     href: "/resources/storm-tree-checklist",
@@ -434,6 +441,7 @@ export function TheArboristHomePage() {
               <li><Link href="/permit-checker" className="hover:text-white focus-ring">Permit Checker</Link></li>
               <li><Link href="/knowledge-center" className="hover:text-white focus-ring">Tree Codes</Link></li>
               <li><Link href="/historic-trees" className="hover:text-white focus-ring">Historic Trees</Link></li>
+              <li><Link href="/mobile-azalea-trail" className="hover:text-white focus-ring">Mobile Azalea Trail</Link></li>
               <li><Link href="/#google-reviews" className="hover:text-white focus-ring">Reviews</Link></li>
             </ul>
           </div>
