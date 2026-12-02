@@ -4,6 +4,8 @@ Outputs contemporary street-centerline candidates, never a historical route.
 No authentication or service edits. Uses Python standard library only.
 """
 import json
+import math
+import heapq
 import pathlib
 import re
 import urllib.parse
@@ -49,10 +51,100 @@ def fetch(offset):
 def normalize(value):
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", str(value or "").lower()).split())
 
+# Signed IDs record the historical interpretation and line direction.
+# They were inspected against the 2020 brochure and the successful GIS
+# extraction (Actions run 46819287645). Repeated IDs are intentional.
+SECTIONS = [
+    ("east-and-skyland", [12312,12311,-12210,-12313,12490,12488,12476,12200,12204,12210,12211,12308,12309,-12214,-12307,12306,-12206,-14386,-12203,12297,12568,12567]),
+    ("marchfield-west", [14380,14381]),
+    ("marchfield-east", [-14382,-14383,-12580]),
+    ("west-and-finish", [12563,12561,12560,12559,12558,-12293,-12463,-12462,-12461,-13275,-11669,-11668,-11667,-11665,-11672,-11671,12281,-12285,12469,12470,12287,12203,14386,12206,12208,12304,12305,12343,12301]),
+]
+MARCHFIELD_BOUNDS = (-88.151,30.6435,-88.143,30.649)
+
+def distance(a, b):
+    dx = math.radians(b[0]-a[0])*math.cos(math.radians((a[1]+b[1])/2))
+    dy = math.radians(b[1]-a[1])
+    return 6371000*math.hypot(dx,dy)
+
+def in_marchfield(feature):
+    geom = feature.get("geometry") or {}
+    lines = [geom.get("coordinates", [])] if geom.get("type") == "LineString" else geom.get("coordinates", []) if geom.get("type") == "MultiLineString" else []
+    w,s,e,n = MARCHFIELD_BOUNDS
+    return any(w <= p[0] <= e and s <= p[1] <= n for line in lines for p in line)
+
+def section_review(candidates):
+    indexed = {f["properties"]["objectid"]:f for f in candidates}
+    sections = []
+    for label, ids in SECTIONS:
+        points = []
+        max_gap = 0
+        for sid in ids:
+            geom = indexed[abs(sid)]["geometry"]
+            if geom["type"] != "LineString":
+                raise RuntimeError(f"Review required: changed geometry for {sid}")
+            line = geom["coordinates"]
+            if sid < 0:
+                line = line[::-1]
+            if points:
+                gap = distance(points[-1],line[0])
+                max_gap = max(max_gap,gap)
+                if gap > 0.5:
+                    raise RuntimeError(f"Review required: disconnected segment {sid}: {gap:.2f} m")
+                points.extend(line[1:])
+            else:
+                points.extend(line)
+        sections.append({"type":"Feature","properties":{"section":label,"source_objectids":ids,"max_endpoint_gap_m":round(max_gap,3),"status":"draft historical interpretation; not for navigation"},"geometry":{"type":"LineString","coordinates":points}})
+    return sections
+
+def node(point):
+    return tuple(round(v,6) for v in point[:2])
+
+def connector_candidates(sections, neighborhood):
+    # Graph over source endpoints only. No straight-line gap filling.
+    # Shortest paths are suggestions, NOT historical route approval.
+    graph = {}
+    for f in neighborhood:
+        p=f["properties"]
+        name=normalize(p.get("name"))
+        previous=normalize(p.get("previous_name"))
+        if name and not any(word in name or word in previous for word in ("marchfield","japonica")):
+            continue
+        geom=f.get("geometry") or {}
+        if geom.get("type")!="LineString":
+            continue
+        line=geom["coordinates"]
+        a,b=node(line[0]),node(line[-1])
+        weight=sum(distance(x,y) for x,y in zip(line,line[1:]))
+        oid=p["objectid"]
+        graph.setdefault(a,[]).append((b,weight,oid))
+        graph.setdefault(b,[]).append((a,weight,-oid))
+    reports=[]
+    for left,right in zip(sections,sections[1:]):
+        start=node(left["geometry"]["coordinates"][-1])
+        end=node(right["geometry"]["coordinates"][0])
+        queue=[(0.0,start,[])]
+        best={}
+        path=None
+        while queue:
+            cost,at,ids=heapq.heappop(queue)
+            if at in best:
+                continue
+            best[at]=cost
+            if at==end:
+                path=ids
+                break
+            for nxt,weight,oid in graph.get(at,[]):
+                if nxt not in best:
+                    heapq.heappush(queue,(cost+weight,nxt,ids+[oid]))
+        reports.append({"from":left["properties"]["section"],"to":right["properties"]["section"],"candidate_signed_objectids":path,"status":"requires comparison with original arrows and road names; not approved" if path is not None else "unresolved"})
+    return reports
+
 def main():
     out = pathlib.Path("azalea-gis-output")
     out.mkdir(exist_ok=True)
     candidates = []
+    neighborhood = []
     counts = {key: 0 for key in NAMES}
     seen = set()
     offset = 0
@@ -71,6 +163,8 @@ def main():
             matches = [key for key, pattern in NAMES.items()
                        if re.fullmatch(pattern, name) or re.fullmatch(pattern, previous)
                        or (key in ALIASES and re.fullmatch(ALIASES[key], name))]
+            if in_marchfield(feature):
+                neighborhood.append(feature)
             if not matches:
                 continue
             geometry = feature.get("geometry") or {}
@@ -94,7 +188,14 @@ def main():
     }
     (out / "candidate-centerlines.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": candidates}), encoding="utf-8")
     (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    sections = section_review(candidates)
+    gaps = connector_candidates(sections, neighborhood)
+    (out / "partial-route-review.geojson").write_text(json.dumps({"type":"FeatureCollection","features":sections}), encoding="utf-8")
+    (out / "marchfield-neighborhood.geojson").write_text(json.dumps({"type":"FeatureCollection","features":neighborhood}), encoding="utf-8")
+    review = {"sections":len(sections),"traversed_source_segments":sum(len(ids) for _,ids in SECTIONS),"unique_source_segments":len({abs(i) for _,ids in SECTIONS for i in ids}),"gaps":gaps,"warning":"Candidate geometry is incomplete and not for navigation. Check City GIS reuse terms and historical alignment before any public overlay."}
+    (out / "route-review.json").write_text(json.dumps(review,indent=2),encoding="utf-8")
     print(json.dumps(report, indent=2))
+    print(json.dumps(review, indent=2))
     if not candidates:
         raise RuntimeError("No matched centerlines; inspect source and field names")
 
