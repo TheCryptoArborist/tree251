@@ -19,11 +19,16 @@ export function AzaleaTrailExplorer() {
         <div className="rounded-2xl border border-teal-300/20 bg-[#07131b] p-5">
           <h3 className="text-2xl font-black text-pink-300" aria-live="polite">{trail.name}</h3>
           <p className="mt-2 text-emerald-50/85">{trail.summary}</p>
-          <h4 className="mt-5 font-black">Historic route highlights</h4>
+          <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+            <div className="rounded-xl border border-teal-300/20 p-3"><dt className="font-black text-pink-300">2020 map start</dt><dd className="mt-1">{trail.start}</dd></div>
+            <div className="rounded-xl border border-teal-300/20 p-3"><dt className="font-black text-pink-300">2020 map finish</dt><dd className="mt-1">{trail.end}</dd></div>
+          </dl>
+          <h4 className="mt-5 font-black">Historical route sequence</h4>
           <ol className="mt-3 space-y-2 border-l-2 border-pink-400 pl-5 text-sm leading-6 text-emerald-50/85">
             {trail.streets.map((street) => <li key={street} className="relative before:absolute before:-left-[26px] before:top-2 before:size-2.5 before:rounded-full before:bg-pink-400">{street}</li>)}
           </ol>
-          <p className="mt-4 text-xs leading-5 text-emerald-50/70">Selected street groups from the 2020 brochure, in general route order; not a complete turn list.</p>
+          <p className="mt-4 text-xs leading-5 text-emerald-50/70">Street groups interpreted from the arrows on the 2020 brochure; not a complete turn list.</p>
+          <p className="mt-3 rounded-lg bg-white/[0.05] p-3 text-sm leading-6 text-emerald-50/85">{trail.notes}</p>
           <a href={`https://keepmobilebeautiful.org/wp/wp-content/uploads/2020/01/AzaleaTrailMap-2020.pdf#page=${trail.pdfPage}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-pink-300 px-5 py-3 font-black text-[#241321] focus-ring">View original route map (PDF)</a>
         </div>
         <div className="min-w-0 rounded-2xl border border-teal-300/20 bg-[#07131b] p-5">
