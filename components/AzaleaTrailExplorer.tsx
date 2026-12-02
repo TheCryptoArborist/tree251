@@ -9,6 +9,36 @@ const LandmarkMap = dynamic(() => import("@/components/AzaleaLandmarkMap"), { ss
 export function AzaleaTrailExplorer() {
   const [selected, setSelected] = useState(0);
   const [showMap, setShowMap] = useState(false);
+  const [draftRoute, setDraftRoute] = useState<[number, number][] | null>(null);
+  const [fileMessage, setFileMessage] = useState("");
+  async function loadDraft(file: File | undefined) {
+    setDraftRoute(null);
+    setFileMessage("");
+    if (!file) return;
+    try {
+      if (file.size > 2_000_000) throw new Error("Choose a GeoJSON file smaller than 2 MB.");
+      const data = JSON.parse(await file.text());
+      const feature = data?.features?.[0];
+      const coordinates: unknown = feature?.geometry?.coordinates;
+      if (data?.type !== "FeatureCollection" || data.features.length !== 1 ||
+          feature?.properties?.route_id !== "sky-ranch-cottage-hill" ||
+          feature?.properties?.edition !== 2020 ||
+          feature?.geometry?.type !== "LineString" ||
+          !Array.isArray(coordinates) || coordinates.length < 2 || coordinates.length > 20000 ||
+          !coordinates.every((p: unknown) => Array.isArray(p) && p.length === 2 &&
+            typeof p[0] === "number" && typeof p[1] === "number" &&
+            Number.isFinite(p[0]) && Number.isFinite(p[1]) &&
+            p[0] >= -88.19 && p[0] <= -88.10 && p[1] >= 30.61 && p[1] <= 30.68)) {
+        throw new Error("Choose the Sky Ranch/Cottage Hill 2020 draft LineString GeoJSON.");
+      }
+      const positions: [number, number][] = coordinates.map((p: number[]) => [p[1], p[0]]);
+      setDraftRoute(positions);
+      setShowMap(true);
+      setFileMessage("Local draft loaded. Historical reconstruction, not field verified or suitable for navigation.");
+    } catch (error) {
+      setFileMessage(error instanceof Error ? error.message : "Unable to read this GeoJSON file.");
+    }
+  }
   const trail = azaleaTrails[selected];
   return (
     <div className="mt-7">
@@ -38,7 +68,15 @@ export function AzaleaTrailExplorer() {
             {trail.landmarks.map((place) => <li key={place.name}><a className="font-bold text-pink-300 underline underline-offset-4 focus-ring" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}`} target="_blank" rel="noreferrer">{place.name}</a> <span className="text-xs text-emerald-50/70">· <a href={place.source} target="_blank" rel="noreferrer" className="underline focus-ring">location source</a></span></li>)}
           </ul>
           <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)} className="mt-5 min-h-11 rounded-full border border-pink-300/50 px-4 py-2 font-bold text-pink-300 focus-ring">{showMap ? "Hide" : "Load"} interactive landmark map</button>
-          {showMap && <div className="mt-3 isolate overflow-hidden rounded-xl"><LandmarkMap key={trail.name} landmarks={trail.landmarks} /></div>}
+          {selected === 2 && <div className="mt-4 rounded-xl border border-pink-300/25 p-3">
+            <p className="font-black text-pink-300">Research preview: historical route</p>
+            <p className="mt-2 text-xs leading-5 text-emerald-50/80">Open the research GeoJSON supplied by The Arborist to view a draft reconstruction. The file stays in this browser; only map tiles are requested from the map provider. Municipal geometry is not bundled or published by this site.</p>
+            <label className="mt-3 block text-sm font-bold" htmlFor="azalea-draft-file">Choose local route GeoJSON</label>
+            <input id="azalea-draft-file" type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={(event) => void loadDraft(event.target.files?.[0])} className="mt-2 block w-full text-sm file:mr-2 file:rounded-lg file:border-0 file:bg-pink-300 file:px-3 file:py-2 file:font-bold file:text-[#241321] focus-ring" />
+            {fileMessage && <p role="status" className="mt-2 text-xs leading-5">{fileMessage}</p>}
+            {draftRoute && <button type="button" onClick={() => { setDraftRoute(null); setFileMessage("Draft removed."); }} className="mt-2 min-h-11 rounded-lg border border-pink-300/40 px-3 text-sm focus-ring">Remove draft overlay</button>}
+          </div>}
+          {showMap && <div className="mt-3 isolate overflow-hidden rounded-xl"><LandmarkMap key={trail.name + (selected === 2 && draftRoute ? "-draft" : "-landmarks")} landmarks={trail.landmarks} route={selected === 2 ? draftRoute ?? undefined : undefined} /></div>}
           <p className="mt-3 text-xs leading-5 text-emerald-50/70">Loading the optional map requests tiles from OpenStreetMap. No location permission is requested.</p>
         </div>
       </div>
