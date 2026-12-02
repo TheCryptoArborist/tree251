@@ -194,8 +194,39 @@ def main():
     (out / "marchfield-neighborhood.geojson").write_text(json.dumps({"type":"FeatureCollection","features":neighborhood}), encoding="utf-8")
     review = {"sections":len(sections),"traversed_source_segments":sum(len(ids) for _,ids in SECTIONS),"unique_source_segments":len({abs(i) for _,ids in SECTIONS for i in ids}),"gaps":gaps,"warning":"Candidate geometry is incomplete and not for navigation. Check City GIS reuse terms and historical alignment before any public overlay."}
     (out / "route-review.json").write_text(json.dumps(review,indent=2),encoding="utf-8")
+    # Explicit source-map review overrides the shortest-path suggestion:
+    # enter the west Marchfield connector, exit the east connector, then
+    # retrace the short westbound Japonica segment as the arrows require.
+    reviewed_gaps = [[12566,12565,12202,12578],[-12579],[12576,-12201,12565,12564]]
+    route_ids = []
+    for i, (_, ids) in enumerate(SECTIONS):
+        route_ids.extend(ids)
+        if i < len(reviewed_gaps):
+            route_ids.extend(reviewed_gaps[i])
+    all_candidates = {f["properties"]["objectid"]:f for f in candidates+neighborhood}
+    points = []
+    max_gap = 0.0
+    for sid in route_ids:
+        geom = all_candidates[abs(sid)]["geometry"]
+        if geom["type"] != "LineString":
+            raise RuntimeError(f"Unexpected route geometry {sid}")
+        line = geom["coordinates"]
+        if sid < 0:
+            line = line[::-1]
+        if points:
+            gap = distance(points[-1],line[0])
+            max_gap = max(max_gap,gap)
+            if gap > 0.001:
+                raise RuntimeError(f"Draft route disconnected at {sid}: {gap:.3f} m")
+            points.extend(line[1:])
+        else:
+            points.extend(line)
+    validation = {"traversals":len(route_ids),"unique_segments":len(set(map(abs,route_ids))),"vertices":len(points),"max_gap_m":max_gap}
+    feature = {"type":"Feature","properties":{"route_id":"sky-ranch-cottage-hill","edition":2020,"status":"draft historical reconstruction; not field verified; not for navigation","historical_source":report["historical_source"],"geometry_source":"City of Mobile GIS and Mobile County GIS","geometry_source_url":BASE.rsplit("/query",1)[0],"source_objectids":route_ids,"validation":validation},"geometry":{"type":"LineString","coordinates":points}}
+    (out / "sky-ranch-cottage-hill-draft.geojson").write_text(json.dumps({"type":"FeatureCollection","features":[feature]},indent=2),encoding="utf-8")
     print(json.dumps(report, indent=2))
     print(json.dumps(review, indent=2))
+    print(json.dumps(validation, indent=2))
     if not candidates:
         raise RuntimeError("No matched centerlines; inspect source and field names")
 
