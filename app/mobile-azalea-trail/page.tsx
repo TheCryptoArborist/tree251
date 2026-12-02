@@ -54,6 +54,7 @@ export default function MobileAzaleaTrailPage() {
             {[
               ["City of Mobile GIS · Azalea Trail Tour Routes (October 6, 2008, PDF)", "https://www.cityofmobile.gov/pdf/Azalea_Trail_Tour_Routes_REV.pdf"],
               ["Keep Mobile Beautiful · Azalea Trail map brochure (2020, PDF)", "https://keepmobilebeautiful.org/wp/wp-content/uploads/2020/01/AzaleaTrailMap-2020.pdf"],
+              ["City of Mobile GIS · Road centerlines (candidate modern reference layer, not historic trail geometry)", "https://services3.arcgis.com/AcvBA1fcgucsFQvO/ArcGIS/rest/services/Road_Centerlines/FeatureServer/0"],
               ["University of South Alabama McCall Archives · Fort Condé historical markers", "https://cod.vt.southalabama.net/libraries/mccallarchives/ft_conde_markers_sub_guide.html"],
               ["Trail Maid historical account (2023, PDF)", "https://mobilemrcs.org/wp-content/uploads/2023/09/2023-ATM-Forms.pdf"],
               ["Mobile Bay Magazine · Azalea Trail, 1951", "https://mobilebaymag.com/azalea-trail-1951/"]
