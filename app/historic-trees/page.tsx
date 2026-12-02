@@ -73,6 +73,9 @@ export default function HistoricTreesPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+        <Link href="/mobile-azalea-trail" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-teal-300/30 px-5 py-3 font-black text-[#f6c95a] focus-ring">Explore Mobile&apos;s Historic Azalea Trail <ArrowRight className="size-4" aria-hidden="true" /></Link>
+      </section>
       <section className="py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
